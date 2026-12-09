@@ -1,0 +1,29 @@
+Lead Data Platform Engineer (Contract)
+Feldmark Energy GmbH
+
+Location: remote, Germany only (you must be resident in Germany)
+Contract: freelance, 12 months, full-time, start in Q1
+Rate: EUR 650 – 750 per day, net
+
+Feldmark Energy runs wind and solar parks across northern Germany. We are
+moving our data platform from on-premises servers to the cloud and need an
+experienced engineer to lead that move.
+
+Responsibilities
+- Own the architecture of the new data platform (Azure, Databricks)
+- Lead a team of three data engineers
+- Migrate around 200 existing ETL jobs, prioritised with the business
+- Set coding standards, reviews and testing practices for the team
+
+Requirements
+- 8+ years in data engineering, 2+ years leading a team
+- Spark and Python at an expert level
+- Azure (Data Factory, ADLS) and Databricks in production
+- Infrastructure as code (Terraform or Bicep)
+- English at C1 level; German is not required, as the team works in English
+
+Our offer
+- A long-term contract with the option to extend
+- Two on-site workshops per quarter in Hamburg, travel costs covered
+
+Send your CV and day rate to jobs@example.com.

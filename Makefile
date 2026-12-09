@@ -12,10 +12,10 @@ PYTHON ?= python
 LINT_PATHS := src/job_finder tests scripts
 COMPOSE := docker compose --env-file secrets/.env
 
-.PHONY: help init check-config check-env lint test lock up down db-migrate db-revision db-check db-shell clean
+.PHONY: help init check-config check-env lint test lock up down db-migrate db-revision db-check db-shell evalset-check clean
 
 help:
-	@echo "Targets: init check-config check-env lint test lock up down db-migrate db-revision db-check db-shell clean"
+	@echo "Targets: init check-config check-env lint test lock up down db-migrate db-revision db-check db-shell evalset-check clean"
 
 ## Create local config copies from the committed templates (never overwrites).
 init:
@@ -62,6 +62,10 @@ db-revision: check-config
 
 db-check: check-config
 	$(PYTHON) -m job_finder db check
+
+## Check the eval sets (synthetic, and the local real set) against their manifests.
+evalset-check: check-config
+	$(PYTHON) -m job_finder evalset check
 
 db-shell:
 	$(COMPOSE) exec db psql -U job_finder -d job_finder

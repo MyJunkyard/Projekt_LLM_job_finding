@@ -1,0 +1,31 @@
+Python-Entwickler (m/w/d)
+Spreewerk Software GmbH
+Berlin-Friedrichshain | hybrid (3 Tage pro Woche im Büro)
+
+Gehalt: 65.000 – 80.000 € brutto jährlich
+
+Wer wir sind
+Spreewerk Software entwickelt eine Buchungsplattform für Arztpraxen. Über
+2.000 Praxen in Deutschland und Österreich nutzen unsere Software täglich.
+
+Deine Aufgaben
+- Du entwickelst neue Funktionen in unserem Backend (Python, Django, PostgreSQL).
+- Du baust Schnittstellen zu Praxisverwaltungssystemen.
+- Du schreibst Tests und überprüfst den Code deiner Kolleginnen und Kollegen.
+- Du arbeitest eng mit unserem Support-Team zusammen.
+
+Dein Profil
+- Mindestens 3 Jahre Berufserfahrung mit Python
+- Sehr gute Kenntnisse in Django und PostgreSQL
+- Erfahrung mit Docker und automatisierten Tests
+- Deutsch auf C1-Niveau, da unsere Kunden und das Team Deutsch sprechen
+- Gute Englischkenntnisse (B2)
+
+Was wir bieten
+- Unbefristeter Arbeitsvertrag
+- 30 Urlaubstage
+- BVG-Firmenticket und Zuschuss zur betrieblichen Altersvorsorge
+- Weiterbildungsbudget von 1.500 € pro Jahr
+
+Bewirb dich mit Lebenslauf und Gehaltsvorstellung über
+https://careers.example.com/spreewerk/python-entwickler

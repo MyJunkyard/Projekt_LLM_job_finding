@@ -17,14 +17,17 @@ use a database fixture get the ``db`` marker automatically. If the service is
 unreachable they fail when ``CI`` is set, and skip otherwise.
 """
 
+import hashlib
 import os
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 import pytest
+import yaml
 from sqlalchemy import URL, Engine, create_engine, make_url, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
@@ -175,6 +178,62 @@ def repo_root() -> Path:
 def sample_config() -> AppConfig:
     """A small, validated config with the defaults."""
     return AppConfig()
+
+
+# --- Eval sets ------------------------------------------------------------
+
+#: ``write_evalset(postings, directory=None, **manifest_fields) -> directory``
+EvalsetWriter = Callable[..., Path]
+
+
+@pytest.fixture
+def write_evalset(tmp_path: Path) -> EvalsetWriter:
+    """Factory that writes a valid eval set (manifest + raw files) under tmp_path.
+
+    Each posting is an id (``"pl-001"``) or a dict of manifest fields with an
+    ``id``; a ``text`` key sets the raw file's content. Missing fields get
+    valid defaults, including the sha256 of the written file. Keyword
+    arguments override top-level manifest fields (default: a synthetic,
+    incomplete set with targets 1/0).
+    """
+
+    def _write(
+        postings: Sequence[str | dict[str, Any]] = ("pl-001", "en-001", "de-001"),
+        directory: Path | None = None,
+        **manifest: Any,
+    ) -> Path:
+        directory = directory or tmp_path / "evalset"
+        (directory / "raw").mkdir(parents=True, exist_ok=True)
+        synthetic = manifest.get("synthetic", True)
+        entries = []
+        for item in postings:
+            fields = {"id": item} if isinstance(item, str) else dict(item)
+            posting_id = fields["id"]
+            fields.setdefault("language", posting_id[:2])
+            fields.setdefault("source", "synthetic" if synthetic else "example-board")
+            if not synthetic:
+                fields.setdefault("url", f"https://jobs.example.com/{posting_id}")
+            fields.setdefault("captured_at", "2026-12-09")
+            fields.setdefault("raw_file", f"raw/{posting_id}.txt")
+            fields.setdefault("split", "dev")
+            path = directory / fields["raw_file"]
+            path.write_bytes(fields.pop("text", f"Posting {posting_id}\n").encode())
+            fields.setdefault("sha256", hashlib.sha256(path.read_bytes()).hexdigest())
+            entries.append(fields)
+        data = {
+            "version": 1,
+            "name": "test",
+            "synthetic": synthetic,
+            "complete": False,
+            "targets": {"per_language": 1, "heldout_per_language": 0},
+            "postings": entries,
+        } | manifest
+        (directory / "manifest.yaml").write_text(
+            yaml.safe_dump(data, sort_keys=False), encoding="utf-8"
+        )
+        return directory
+
+    return _write
 
 
 # --- Postgres test service -------------------------------------------------

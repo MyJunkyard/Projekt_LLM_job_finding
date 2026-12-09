@@ -21,3 +21,11 @@ database:
   port: 5433
   name: job_finder
   user: job_finder
+
+evalsets:
+  # Relative paths are resolved against the directory of this file.
+  # The committed fictional postings, checked in CI.
+  synthetic_dir: evalsets/synthetic
+  # Your real postings: local only, never committed (`make init` creates an
+  # empty set here). Set to null to leave it out of `evalset check`.
+  real_dir: data/evalsets/real

@@ -1,0 +1,34 @@
+Python Developer (Mid)
+Zielony Most Software Sp. z o.o.
+Wrocław, Plac Grunwaldzki | praca hybrydowa (2 dni w biurze w tygodniu)
+
+Wynagrodzenie: 14 000 – 18 000 PLN brutto miesięcznie (umowa o pracę)
+
+O nas
+Zielony Most Software tworzy oprogramowanie do planowania tras dla firm
+przewozowych w Polsce i Czechach. Nasz zespół liczy 40 osób.
+
+Twoje zadania:
+- rozwój backendu naszej platformy (Python 3, FastAPI, PostgreSQL),
+- projektowanie i utrzymanie REST API dla aplikacji mobilnej kierowców,
+- pisanie testów automatycznych (pytest) i dbanie o jakość kodu,
+- współpraca z zespołem produktowym przy planowaniu nowych funkcji.
+
+Nasze wymagania:
+- min. 3 lata doświadczenia komercyjnego w Pythonie,
+- znajomość FastAPI lub Django,
+- dobra znajomość SQL i PostgreSQL,
+- doświadczenie z Dockerem i CI/CD (GitLab CI lub GitHub Actions),
+- język angielski na poziomie min. B2 (dokumentacja i spotkania z klientem z Czech).
+
+Mile widziane:
+- doświadczenie z Celery lub innymi kolejkami zadań,
+- znajomość zagadnień geoprzestrzennych (PostGIS).
+
+Oferujemy:
+- umowę o pracę na czas nieokreślony,
+- prywatną opiekę medyczną i kartę sportową,
+- budżet szkoleniowy 3 000 PLN rocznie,
+- elastyczne godziny pracy.
+
+Aplikuj przez formularz: https://careers.example.com/zielony-most/python-dev

@@ -1,0 +1,85 @@
+# Synthetic eval set (committed). Every company and posting here is fictional;
+# links and e-mail addresses use the reserved example.com domain. The format
+# is described in docs/evalset_guide.md. Check with:
+#   python -m job_finder evalset check --set synthetic
+version: 1
+name: synthetic
+synthetic: true
+complete: true
+targets:
+  per_language: 3
+  heldout_per_language: 1
+postings:
+  - id: pl-001
+    language: pl
+    source: synthetic
+    captured_at: 2026-12-09
+    raw_file: raw/pl-001.txt
+    sha256: 5fd4754a61322a572e01c56e9e2aa70425de026ab2dfc03770b7a858d5833917
+    split: dev
+    tags: [mode-hybrid, salary-monthly-gross, seniority-mid, lang-level]
+  - id: pl-002
+    language: pl
+    source: synthetic
+    captured_at: 2026-12-09
+    raw_file: raw/pl-002.html
+    sha256: 27644eba75a55fe9dd3665a148b6b0310772db7cbd4d9ef23864f6de4fc5ccfe
+    split: dev
+    tags: [mode-remote-country, salary-b2b-rate, seniority-senior, lang-level, mixed-language]
+  - id: pl-003
+    language: pl
+    source: synthetic
+    captured_at: 2026-12-09
+    raw_file: raw/pl-003.txt
+    sha256: c05c2b18054e30a05ecb07592ec538d889234871ec9d7f9ee3c924c48c2b3f2e
+    split: heldout
+    tags: [mode-onsite, salary-none, seniority-junior, boilerplate-heavy]
+  - id: en-001
+    language: en
+    source: synthetic
+    captured_at: 2026-12-09
+    raw_file: raw/en-001.txt
+    sha256: a8cac2279c23aea8e3664dbc0ef808a00515ee689819f3ea040bf1d64aa0e28d
+    split: dev
+    tags: [mode-hybrid, salary-monthly-gross, seniority-mid, lang-level]
+    variant_of: pl-001
+  - id: en-002
+    language: en
+    source: synthetic
+    captured_at: 2026-12-09
+    raw_file: raw/en-002.html
+    sha256: f6d89d6713e7db71ab0e2e6a8b3a6c4b9e1be631a6d49cc9a789d3f75b40cbfa
+    split: dev
+    tags: [mode-remote-eu, salary-yearly, seniority-mid]
+  - id: en-003
+    language: en
+    source: synthetic
+    captured_at: 2026-12-09
+    raw_file: raw/en-003.txt
+    sha256: fe93dcfe6a9a1bef79e23f67ee799909d2ed6243f055a16bebce7155170e6afb
+    split: heldout
+    tags: [mode-remote-country, salary-b2b-rate, seniority-senior, lang-level]
+  - id: de-001
+    language: de
+    source: synthetic
+    captured_at: 2026-12-09
+    raw_file: raw/de-001.txt
+    sha256: 789ffbcc926ca7c18d5a239f0b73723f2d2cb7bd04c0192c8ff42fcd7cba6bf9
+    split: dev
+    tags: [mode-hybrid, salary-yearly, seniority-mid, lang-level]
+  - id: de-002
+    language: de
+    source: synthetic
+    captured_at: 2026-12-09
+    raw_file: raw/de-002.html
+    sha256: 97b3c86fe9d29e062f88011a68466b38aa829004409a23fe5788bf07b101fb2e
+    split: dev
+    tags: [mode-onsite, salary-none, seniority-junior]
+  - id: de-003
+    language: de
+    source: synthetic
+    captured_at: 2026-12-09
+    raw_file: raw/de-003.txt
+    sha256: fef9b116e9cced4e762c1cae2da34968c0568134b1bb72c1856ced19c5d03522
+    split: heldout
+    tags: [mode-remote-country, salary-yearly, seniority-senior, lang-level]

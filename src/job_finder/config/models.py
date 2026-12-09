@@ -6,6 +6,7 @@ instead of being silently ignored. Each top-level section gets its own model,
 so functions can take only the section they need.
 """
 
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -37,6 +38,20 @@ class DatabaseConfig(BaseModel):
     user: str = "job_finder"
 
 
+class EvalsetsConfig(BaseModel):
+    """The ``evalsets`` section: where the eval sets are.
+
+    Relative paths are resolved against the directory of the config file.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    #: The committed set of fictional postings.
+    synthetic_dir: Path = Path("evalsets/synthetic")
+    #: The local set of real postings (gitignored); ``None`` to leave it out.
+    real_dir: Path | None = Path("data/evalsets/real")
+
+
 class AppConfig(BaseModel):
     """The whole configuration file."""
 
@@ -44,3 +59,4 @@ class AppConfig(BaseModel):
 
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
+    evalsets: EvalsetsConfig = Field(default_factory=EvalsetsConfig)

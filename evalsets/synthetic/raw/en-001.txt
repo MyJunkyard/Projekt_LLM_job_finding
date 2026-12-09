@@ -1,0 +1,34 @@
+Python Developer (Mid)
+Zielony Most Software Sp. z o.o.
+Wrocław, Plac Grunwaldzki | hybrid (2 days a week in the office)
+
+Salary: PLN 14,000 – 18,000 gross per month (employment contract)
+
+About us
+Zielony Most Software builds route-planning software for transport companies
+in Poland and Czechia. We are a team of 40.
+
+What you will do:
+- develop the backend of our platform (Python 3, FastAPI, PostgreSQL),
+- design and maintain the REST API for our drivers' mobile app,
+- write automated tests (pytest) and look after code quality,
+- work with the product team on planning new features.
+
+What we expect:
+- at least 3 years of commercial experience with Python,
+- FastAPI or Django,
+- good knowledge of SQL and PostgreSQL,
+- experience with Docker and CI/CD (GitLab CI or GitHub Actions),
+- English at B2 level or higher (documentation and meetings with our Czech client).
+
+Nice to have:
+- Celery or another task queue,
+- geospatial work (PostGIS).
+
+We offer:
+- a permanent employment contract,
+- private medical care and a sports card,
+- a training budget of PLN 3,000 a year,
+- flexible working hours.
+
+Apply through the form: https://careers.example.com/zielony-most/python-dev

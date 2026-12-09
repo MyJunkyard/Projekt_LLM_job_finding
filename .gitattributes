@@ -1,2 +1,5 @@
 # Normalise line endings: LF in the repo and the working tree, on every OS.
 * text=auto eol=lf
+
+# Eval-set raw files are pinned by sha256: keep their bytes exactly as written.
+evalsets/**/raw/** -text

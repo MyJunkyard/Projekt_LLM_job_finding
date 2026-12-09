@@ -1,0 +1,72 @@
+Junior Analityk Danych
+Morwa Logistics S.A.
+Gdańsk, ul. Portowa | praca stacjonarna
+
+O firmie
+Morwa Logistics S.A. to jeden z wiodących operatorów logistyki morskiej w
+regionie Morza Bałtyckiego. Od ponad 25 lat obsługujemy klientów z branży
+handlowej, produkcyjnej i energetycznej. Nasza misja to łączenie ludzi,
+towarów i portów w sposób bezpieczny, terminowy i zrównoważony. Wierzymy, że
+to ludzie tworzą naszą firmę, dlatego stawiamy na rozwój, szacunek i otwartą
+komunikację. Jesteśmy laureatem wielu nagród branżowych i od lat znajdujemy
+się w gronie najbardziej cenionych pracodawców w regionie.
+
+Nasze wartości
+- Bezpieczeństwo ponad wszystko.
+- Odpowiedzialność za klienta i środowisko.
+- Współpraca bez granic.
+- Ciągłe doskonalenie.
+
+Dla jednego z naszych działów w Gdańsku poszukujemy osoby na stanowisko:
+Junior Analityk Danych
+
+Zakres obowiązków:
+- przygotowywanie cotygodniowych raportów operacyjnych (Excel, Power BI),
+- pobieranie i łączenie danych z systemu magazynowego (SQL),
+- sprawdzanie poprawności danych i wyjaśnianie rozbieżności z działem operacyjnym,
+- wsparcie zespołu w automatyzacji raportów w Pythonie (pandas).
+
+Wymagania:
+- wykształcenie wyższe (ekonomia, informatyka, matematyka lub pokrewne) lub ostatni rok studiów,
+- podstawowa znajomość SQL,
+- bardzo dobra znajomość Excela,
+- podstawy Pythona (pandas) będą dodatkowym atutem,
+- komunikatywność i dokładność,
+- język angielski na poziomie komunikatywnym.
+
+Oferujemy:
+- stabilne zatrudnienie w firmie o ugruntowanej pozycji,
+- pakiet medyczny, ubezpieczenie na życie i kartę sportową,
+- dofinansowanie do nauki języków obcych,
+- program poleceń pracowniczych,
+- owocowe czwartki i coroczny piknik firmowy,
+- możliwość rozwoju w strukturach międzynarodowej grupy.
+
+Proces rekrutacji
+1. Analiza CV.
+2. Rozmowa telefoniczna z rekruterem (ok. 20 minut).
+3. Zadanie praktyczne w Excelu i SQL.
+4. Spotkanie w biurze z przyszłym przełożonym.
+Odpowiemy każdej osobie, która przejdzie do etapu rozmowy telefonicznej.
+
+Klauzula informacyjna
+Administratorem Pani/Pana danych osobowych jest Morwa Logistics S.A. z
+siedzibą w Gdańsku. Dane osobowe przetwarzane będą w celu przeprowadzenia
+bieżącego procesu rekrutacyjnego na podstawie art. 6 ust. 1 lit. b RODO,
+a w przypadku wyrażenia zgody także w celu przyszłych procesów
+rekrutacyjnych na podstawie art. 6 ust. 1 lit. a RODO. Dane będą
+przechowywane do zakończenia procesu rekrutacji, a w przypadku zgody na
+przyszłe rekrutacje przez okres 12 miesięcy. Przysługuje Pani/Panu prawo
+dostępu do treści danych, ich sprostowania, usunięcia lub ograniczenia
+przetwarzania, a także prawo wniesienia sprzeciwu oraz prawo wniesienia
+skargi do Prezesa Urzędu Ochrony Danych Osobowych. Podanie danych jest
+dobrowolne, lecz niezbędne do udziału w rekrutacji. Kontakt z inspektorem
+ochrony danych: iod@example.com.
+
+Prosimy o dopisanie klauzuli: „Wyrażam zgodę na przetwarzanie moich danych
+osobowych dla potrzeb niezbędnych do realizacji procesu rekrutacji.”
+
+Zastrzegamy sobie prawo do kontaktu wyłącznie z wybranymi kandydatami.
+Morwa Logistics S.A. jest pracodawcą równych szans. Zapraszamy do
+aplikowania wszystkie osoby, niezależnie od płci, wieku,
+niepełnosprawności, pochodzenia czy wyznania.

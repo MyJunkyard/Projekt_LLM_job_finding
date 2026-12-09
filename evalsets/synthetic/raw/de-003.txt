@@ -1,0 +1,33 @@
+Senior MLOps Engineer (m/w/d) – 100 % remote in Deutschland
+Nordkante Cloud GmbH
+
+Nordkante Cloud betreibt eine Plattform, auf der mittelständische
+Unternehmen eigene Sprachmodelle trainieren und betreiben. Für unser
+Plattform-Team suchen wir zum nächstmöglichen Zeitpunkt eine erfahrene
+Verstärkung.
+
+Arbeitsort: vollständig remote, Wohnsitz in Deutschland erforderlich
+Gehalt: 85.000 – 100.000 € p. a., je nach Erfahrung
+
+Das erwartet dich
+- Aufbau und Betrieb von Trainings- und Inferenz-Pipelines auf Kubernetes
+- Automatisierung von Modell-Deployments und Rollbacks
+- Monitoring von Modellqualität, Latenz und GPU-Auslastung
+- Beratung der Produktteams bei der Auswahl von Modellen
+
+Das bringst du mit
+- Mindestens 5 Jahre Erfahrung in DevOps, MLOps oder Backend-Entwicklung
+- Sehr gute Kenntnisse in Python und Kubernetes
+- Erfahrung mit GPU-Workloads und Model Serving (z. B. vLLM, Triton)
+- Infrastructure as Code (Terraform)
+- Verhandlungssichere Deutschkenntnisse und gutes Englisch
+
+Wünschenswert
+- Erfahrung mit Postgres und pgvector
+- Erfahrung mit Evaluierung von Sprachmodellen
+
+Benefits
+- 30 Tage Urlaub, Weiterbildungsbudget, moderne Hardware
+- Zwei Team-Treffen pro Jahr in Hamburg
+
+Bewerbungen bitte an jobs@example.com.

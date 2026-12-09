@@ -51,7 +51,7 @@ Environment found: Python 3.15/3.14/3.11 (PATH has 3.11), GNU make (choco), Dock
 `params.example.yaml` (committed; local values `null`):
 - `logging: {level: INFO}`
 - `database: {host: localhost, port: 5433, name: job_finder, user: job_finder}`. The password comes only from the env var `JOB_FINDER_DB_PASSWORD`; it is never in YAML.
-- `evalsets: {synthetic_dir: evalsets/synthetic, real_dir: null}` (local: `data/evalsets/real`)
+- `evalsets: {synthetic_dir: evalsets/synthetic, real_dir: data/evalsets/real}`. Relative paths are resolved against the config file's directory. `make init` creates the empty real set from `evalsets/manifest.example.yaml`; `real_dir: null` leaves it out.
 
 Config selection: `--config` → `JOB_FINDER_CONFIG` → `./params.yaml`. `secrets/.env.example` holds `POSTGRES_PASSWORD=` for compose (`--env-file secrets/.env`).
 
@@ -96,6 +96,12 @@ Files:
 - `docs/evalset_guide.md`: how to capture (save the HTML or copy the main text, plus URL and date), the held-out rule (S0-8), and the coverage checklist per language: on-site/hybrid/remote; remote with a country limit; salary forms (PL monthly gross UoP, B2B net hourly/daily, DE yearly EUR, none); explicit language level ("Deutsch C1"); seniority spread; sources (ATS API, Adzuna, PL board, DE board); one mixed PL+EN text; one same-job pair in two languages; one long or boilerplate-heavy posting.
 - Tests: `tests/unit/evalset/test_manifest.py` (valid/invalid manifests, hash mismatch, held-out rule), and a functional test that runs `evalset check` on the committed synthetic set.
 - **Done when:** the synthetic set passes in CI. The user can start collecting.
+- **As built (2026-12-09):**
+  - The targets are in the manifest (`targets: {per_language, heldout_per_language}`): 10/3 for the real set, 3/1 for the synthetic set. A `complete` set fails the check if they aren't met.
+  - The coverage checklist is a fixed tag vocabulary (`CHECKLIST_TAGS`). The check lists the tags not covered yet; that is a report, not a failure.
+  - The eval-set version is a sha256 of the validated manifest's content. The manifest pins each raw file's sha256, so the version covers the files too.
+  - Extra rules: the manifest's `synthetic` flag must match the set it is configured as; synthetic postings have source `synthetic` and no URL, real ones need a URL; variant pairs share a split; unlisted files in `raw/` are errors.
+  - `.gitattributes` marks `evalsets/**/raw/**` as `-text`, so git never changes the bytes that the hashes pin.
 
 ### WS4 — Master-profile design session (M; a conversation, the output is a doc)
 - Pre-work:

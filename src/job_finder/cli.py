@@ -16,6 +16,8 @@ Commands:
 - ``db migrate [--revision REV]``: upgrade the schema (default: head).
 - ``db revision -m MSG [--empty]``: write a migration from model changes.
 - ``db check``: fail if the models have changes that no migration covers.
+- ``evalset check [--set synthetic|real]``: check the eval sets against their
+  manifests (default: every configured set).
 """
 
 import argparse
@@ -34,6 +36,7 @@ from job_finder.config.loader import CONFIG_ENV_VAR, load_config, resolve_config
 from job_finder.config.models import AppConfig
 from job_finder.db import main as db_main
 from job_finder.db.engine import MissingPasswordError, database_url
+from job_finder.evalset.main import check_evalset, log_report
 
 MODULE_LOGGER_NAME = "job_finder.cli"
 logger = logging.getLogger(MODULE_LOGGER_NAME)
@@ -74,6 +77,46 @@ def _db_check(args: argparse.Namespace, config: AppConfig, path: Path) -> int:
         )
         return 1
     return 0
+
+
+def _evalset_dirs(
+    selected: str | None, config: AppConfig, path: Path
+) -> dict[str, Path | None]:
+    """Map each set to check to its directory (``None``: not configured)."""
+    base = path.parent
+    sets = config.evalsets
+    dirs: dict[str, Path | None] = {
+        "synthetic": base / sets.synthetic_dir,
+        "real": None if sets.real_dir is None else base / sets.real_dir,
+    }
+    if selected is not None:
+        return {selected: dirs[selected]}
+    if dirs["real"] is None:
+        logger.warning("evalsets.real_dir is not set; checking the synthetic set only")
+        del dirs["real"]
+    return dirs
+
+
+def _evalset_check(args: argparse.Namespace, config: AppConfig, path: Path) -> int:
+    """Check the selected eval sets; fail if any has a problem."""
+    failed = False
+    for name, directory in _evalset_dirs(args.set, config, path).items():
+        if directory is None:
+            logger.error(
+                "evalsets.real_dir is not set in %s; set it to data/evalsets/real",
+                path,
+            )
+            failed = True
+            continue
+        try:
+            report = check_evalset(directory, expect_synthetic=name == "synthetic")
+        except (FileNotFoundError, yaml.YAMLError, ValidationError) as e:
+            logger.error("Cannot load the %s eval set: %s", name, e)
+            failed = True
+            continue
+        log_report(report)
+        failed = failed or not report.ok
+    return 1 if failed else 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -121,6 +164,16 @@ def build_parser() -> argparse.ArgumentParser:
         "check", help="fail if the models have changes no migration covers"
     )
     db_check.set_defaults(handler=_db_check)
+
+    evalset = commands.add_parser("evalset", help="work with the eval sets")
+    evalset_commands = evalset.add_subparsers(dest="evalset_command", required=True,
+                                              metavar="<evalset-command>")
+    evalset_check = evalset_commands.add_parser(
+        "check", help="check eval sets against their manifests"
+    )
+    evalset_check.add_argument("--set", choices=("synthetic", "real"),
+                               help="check only this set (default: all configured)")
+    evalset_check.set_defaults(handler=_evalset_check)
     return parser
 
 

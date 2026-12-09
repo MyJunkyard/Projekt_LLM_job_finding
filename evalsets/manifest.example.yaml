@@ -1,0 +1,26 @@
+# Template of the local real eval set. `make init` copies it to
+# data/evalsets/real/manifest.yaml (gitignored) and never overwrites a copy.
+# How to collect postings and fill entries: docs/evalset_guide.md.
+#
+# Check with: python -m job_finder evalset check --set real
+version: 1
+name: real
+synthetic: false
+# Set to true when collection is done; the check then enforces the targets.
+complete: false
+targets:
+  per_language: 10
+  heldout_per_language: 3
+postings: []
+# Example entry (copy it above, replacing `postings: []`):
+# postings:
+#   - id: pl-001                # <language>-<3 digits>; never reuse an id
+#     language: pl              # main language: pl | en | de
+#     source: pracuj.pl         # board, ATS or API it came from
+#     url: https://...          # where you found it
+#     captured_at: 2026-12-10
+#     raw_file: raw/pl-001.html # raw/<id>.html or raw/<id>.txt
+#     sha256: ...               # `evalset check` prints the actual value
+#     split: dev                # dev | heldout, fixed before labelling
+#     tags: [mode-hybrid, salary-monthly-gross, seniority-mid]
+#     variant_of: en-004        # optional: same job in another language

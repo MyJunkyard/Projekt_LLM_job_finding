@@ -70,11 +70,20 @@ python -m job_finder check-config     # load and validate the config
 python -m job_finder db migrate       # upgrade the schema (default: head)
 python -m job_finder db revision -m "add postings"   # autogenerate a migration
 python -m job_finder db check         # fail if models need a new migration
+python -m job_finder evalset check [--set synthetic|real]   # check eval sets
 ```
 
 The schema is defined by SQLAlchemy models in `src/job_finder/db/models/`.
 Alembic migrations in `src/job_finder/db/migrations/versions/` are generated
 from them; review each generated revision before committing it.
+
+### Eval sets
+
+The eval set is about 30 real postings (10 per language) that model and
+prompt choices are measured on. It stays local in `data/evalsets/real/`.
+The repo holds only 9 fictional postings in `evalsets/synthetic/`, which CI
+checks. [docs/evalset_guide.md](docs/evalset_guide.md) describes how to
+collect postings and fill the manifest.
 
 ### Run tests
 
@@ -102,6 +111,7 @@ run against a Postgres service container and fail if it is missing.
 | `db-revision M="..."` | Autogenerate a migration from model changes |
 | `db-check` | Fail if the models need a migration |
 | `db-shell` | Open `psql` in the container |
+| `evalset-check` | Check the eval sets against their manifests |
 | `clean` | Remove tool caches |
 
 ## Project structure
@@ -109,12 +119,14 @@ run against a Postgres service container and fail if it is missing.
 ```
 src/job_finder/      the package
   cli.py             `python -m job_finder` commands
-  config/            config models and the only YAML loader
+  config/            config models and the config loader
   common/            shared modules (logging setup)
   db/                engine, models, Alembic migrations
+  evalset/           eval-set manifest format and checker
+evalsets/            synthetic eval set and the real-set template
 tests/               unit/, integration/, functional/ (marker per directory)
 scripts/             developer helper scripts used by the Makefile
-docs/                project brief, conventions, plans
+docs/                project brief, conventions, plans, guides
 ```
 
 ## What's committed vs. local
