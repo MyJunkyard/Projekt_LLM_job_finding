@@ -7,25 +7,45 @@
   goes to ``tmp_path`` instead of the project log.
 - A session guard fails the run if anything new appears in the repo root or
   in the default output directories.
+
+Database tests use the Postgres test service through the fixtures below. Its
+admin URL comes from ``JOB_FINDER_TEST_DATABASE_URL``. If that is unset but
+``JOB_FINDER_DB_PASSWORD`` is set, the Docker Postgres from
+``docker-compose.yml`` (``127.0.0.1:5433``) is used. Each session creates a
+throwaway database, migrates it to head and drops it at the end. Tests that
+use a database fixture get the ``db`` marker automatically. If the service is
+unreachable they fail when ``CI`` is set, and skip otherwise.
 """
 
 import os
+import uuid
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
 import pytest
+from sqlalchemy import URL, Engine, create_engine, make_url, text
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
 from job_finder.common import logsetup
 from job_finder.config.models import AppConfig
+from job_finder.db import main as db_main
+from job_finder.db.engine import safe_url
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TESTS_DIR = Path(__file__).resolve().parent
 
 _LAYER_DIRS = ("unit", "integration", "functional")
 _APP_ENV_PREFIX = "JOB_FINDER_"
+_TEST_DB_URL_ENV = "JOB_FINDER_TEST_DATABASE_URL"
 # Test-only settings that tests themselves need; they are kept, not removed.
-_KEEP_ENV_VARS = frozenset({"JOB_FINDER_TEST_DATABASE_URL"})
+_KEEP_ENV_VARS = frozenset({_TEST_DB_URL_ENV})
+# Fixtures that need the Postgres test service; tests using them get `db`.
+_DB_FIXTURES = frozenset({"pg_admin_url", "pg_engine", "db_session", "fresh_db_url"})
+# Admin URL of the Postgres test service, resolved in pytest_configure.
+_test_db_admin_url: URL | None = None
 
 # Output directories a run may write to; any new file in them is a failure.
 _OUTPUT_DIRS = ("data", "logs", "reports")
@@ -47,8 +67,27 @@ def _app_env_vars() -> list[str]:
     ]
 
 
+def _resolve_test_db_admin_url() -> URL | None:
+    explicit = os.environ.get(_TEST_DB_URL_ENV)
+    if explicit:
+        return make_url(explicit)
+    password = os.environ.get("JOB_FINDER_DB_PASSWORD")
+    if password:
+        return URL.create(
+            "postgresql+psycopg",
+            username="job_finder",
+            password=password,
+            host="127.0.0.1",
+            port=5433,
+            database="postgres",
+        )
+    return None
+
+
 def pytest_configure(config: pytest.Config) -> None:
-    """Remove app env vars before collection; some modules read them at import."""
+    """Resolve the test DB URL, then remove app env vars before collection."""
+    global _test_db_admin_url
+    _test_db_admin_url = _resolve_test_db_admin_url()
     for name in _app_env_vars():
         _saved_app_env[name] = os.environ.pop(name)
 
@@ -60,8 +99,10 @@ def pytest_unconfigure(config: pytest.Config) -> None:
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Mark each test with the layer named by its first directory under tests/."""
+    """Mark tests by layer directory, and with `db` if they use a DB fixture."""
     for item in items:
+        if _DB_FIXTURES & set(getattr(item, "fixturenames", ())):
+            item.add_marker(pytest.mark.db)
         try:
             layer = item.path.relative_to(TESTS_DIR).parts[0]
         except ValueError:
@@ -134,3 +175,89 @@ def repo_root() -> Path:
 def sample_config() -> AppConfig:
     """A small, validated config with the defaults."""
     return AppConfig()
+
+
+# --- Postgres test service -------------------------------------------------
+
+
+def _service_unavailable(reason: str) -> None:
+    """Fail in CI, skip locally: CI must never silently drop db tests."""
+    if os.environ.get("CI"):
+        pytest.fail(f"Postgres test service required in CI: {reason}")
+    pytest.skip(f"Postgres test service unavailable: {reason}")
+
+
+def _admin_engine(admin_url: URL) -> Engine:
+    return create_engine(
+        admin_url, isolation_level="AUTOCOMMIT", connect_args={"connect_timeout": 3}
+    )
+
+
+@contextmanager
+def _throwaway_database(admin_url: URL) -> Iterator[URL]:
+    """Create an empty database, yield its URL, drop it afterwards."""
+    name = f"job_finder_test_{uuid.uuid4().hex[:12]}"
+    engine = _admin_engine(admin_url)
+    try:
+        with engine.connect() as connection:
+            connection.execute(text(f'CREATE DATABASE "{name}"'))
+        yield admin_url.set(database=name)
+    finally:
+        with engine.connect() as connection:
+            connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+        engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def pg_admin_url() -> URL:
+    """Admin URL of a reachable Postgres test service, else fail (CI) or skip."""
+    if _test_db_admin_url is None:
+        _service_unavailable(
+            f"set {_TEST_DB_URL_ENV}, or JOB_FINDER_DB_PASSWORD for the "
+            "Docker Postgres on 127.0.0.1:5433 (`make up`)"
+        )
+    assert _test_db_admin_url is not None
+    engine = _admin_engine(_test_db_admin_url)
+    try:
+        with engine.connect():
+            pass
+    except OperationalError as e:
+        _service_unavailable(
+            f"cannot connect to {safe_url(_test_db_admin_url)} ({e.orig}); "
+            "run `make up`"
+        )
+    finally:
+        engine.dispose()
+    return _test_db_admin_url
+
+
+@pytest.fixture(scope="session")
+def pg_engine(pg_admin_url: URL) -> Iterator[Engine]:
+    """Engine on a session-wide throwaway database migrated to head."""
+    with _throwaway_database(pg_admin_url) as url:
+        db_main.upgrade(url)
+        engine = create_engine(url)
+        try:
+            yield engine
+        finally:
+            engine.dispose()
+
+
+@pytest.fixture
+def db_session(pg_engine: Engine) -> Iterator[Session]:
+    """Session whose work, including commits, is rolled back after the test."""
+    with pg_engine.connect() as connection:
+        transaction = connection.begin()
+        session = Session(bind=connection, join_transaction_mode="create_savepoint")
+        try:
+            yield session
+        finally:
+            session.close()
+            transaction.rollback()
+
+
+@pytest.fixture
+def fresh_db_url(pg_admin_url: URL) -> Iterator[URL]:
+    """URL of an empty, unmigrated database for this test only."""
+    with _throwaway_database(pg_admin_url) as url:
+        yield url

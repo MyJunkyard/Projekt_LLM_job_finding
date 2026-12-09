@@ -4,7 +4,7 @@ Personal project and learning exercise: an app that finds suitable job offers an
 
 Compiled from a planning conversation (Dec 2026) and revised 2026-12-09. Model names, sizes, limits and benchmarks are time-sensitive. Re-verify them before relying on them.
 
-Decision IDs (D1–D13) and finding IDs (I1, V2, …) refer to the review that produced this revision: [PROJECT_BRIEF_review_2026-12-09.md](PROJECT_BRIEF_review_2026-12-09.md).
+Decision IDs (D1–D13) and finding IDs (I1, V2, …) refer to the review that produced this revision (2026-12-09). The review is kept in private notes and is not part of the repository; the decisions themselves are recorded in this brief.
 
 ---
 
@@ -495,7 +495,7 @@ Recommended stack: plain Python 3.14 + Pydantic + `openai` SDK and `httpx` (or t
 
 ## 10. Decisions and remaining open questions
 
-The original open questions are answered by decisions approved 2026-12-09 (see [PROJECT_BRIEF_review_2026-12-09.md](PROJECT_BRIEF_review_2026-12-09.md)):
+The original open questions are answered by decisions approved 2026-12-09 (from the 2026-12-09 review, kept in private notes):
 
 | Original question | Answer | Status |
 |---|---|---|
@@ -521,7 +521,7 @@ Still open:
 
 ## Sources
 
-Searched 2026-12-08/09. **P** = primary (vendor docs, papers, official pages); **S** = secondary (blogs, aggregators; verify before relying on them). IDs refer to the findings in [PROJECT_BRIEF_review_2026-12-09.md](PROJECT_BRIEF_review_2026-12-09.md).
+Searched 2026-12-08/09. **P** = primary (vendor docs, papers, official pages); **S** = secondary (blogs, aggregators; verify before relying on them). IDs refer to the findings of the 2026-12-09 review (private notes, not in the repository).
 
 **Ollama**
 - P · I3, O3: [Ollama OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility) (no per-request context size on `/v1`)

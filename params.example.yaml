@@ -5,8 +5,19 @@
 # into your params.yaml.
 #
 # Local values to fill in params.yaml: none yet.
-# Secrets never go in this file; they come from environment variables.
+# Secrets never go in this file. The database password comes from the
+# JOB_FINDER_DB_PASSWORD environment variable.
 
 logging:
   # DEBUG | INFO | WARNING | ERROR | CRITICAL
   level: INFO
+
+database:
+  # The Postgres container from docker-compose.yml. Host port 5433, so it
+  # doesn't clash with a natively installed Postgres on 5432. Use 127.0.0.1,
+  # not localhost: on Windows, localhost tries IPv6 first and every connection
+  # waits ~2 s for it to fail, because Docker publishes on IPv4 only.
+  host: 127.0.0.1
+  port: 5433
+  name: job_finder
+  user: job_finder

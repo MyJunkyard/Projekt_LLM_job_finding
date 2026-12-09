@@ -24,7 +24,7 @@ Build step 0 has four parts: decisions D1–D13 (✅ done 2026-12-09), the maste
 
 | Item | Status | Evidence / what's missing |
 |---|---|---|
-| Decisions D1–D13 | ✅ | `docs/PROJECT_BRIEF_review_2026-12-09.md` A.2 |
+| Decisions D1–D13 | ✅ | Brief review of 2026-12-09, A.2 (private notes, `docs/local/`) |
 | Profile design → `docs/profile_model.md` | ❌ | Starting notes only, in brief §6.3 |
 | Postgres schema + synthetic dataset | ❌ | — |
 | 30 postings, held-out part | ❌ | — |
@@ -60,7 +60,7 @@ Config selection: `--config` → `JOB_FINDER_CONFIG` → `./params.yaml`. `secre
 Each workstream ends at a commit boundary: run the checks, stage that unit's files, suggest a message, wait for the user to commit.
 
 ### WS0 — Bookkeeping and git init (S)
-- `git init -b main`. Copy this plan to `docs/step0_foundations_implementation_plan.md`. Add `docs/README.md` (an index of authoritative vs closed docs).
+- `git init -b main`. Copy this plan to `docs/step0_foundations_implementation_plan.md`. Add a docs index of authoritative vs closed docs (kept private in `docs/local/`, like the review, the stray-data log and `CLAUDE.md`).
 - `CLAUDE.md` overrides (dated 2026-12-09): 7. `docs/` committed. 8. Public repo: real postings, labels and their recordings stay in `data/evalsets/real/`; override 3 applies to recordings on synthetic postings. 9. SQLAlchemy 2 + Alembic.
 - Brief: §9 "Recommended stack" adds SQLAlchemy 2 + Alembic; §10 gets rows for S0-1…S0-5.
 - Memory: save S0-1…S0-5 (plus why) and update `ci-no-deselected-gaps` with S0-7.
@@ -77,7 +77,7 @@ Files:
 - **Done when:** `make lint` and `make test` are green locally; the CI-parity copy is green.
 
 ### WS2 — Postgres, SQLAlchemy, Alembic (M)
-- `docker-compose.yml`: service `db`, image `pgvector/pgvector:pg17` (verify the tag; CI uses the same one), host port 5433, named volume, `pg_isready` healthcheck.
+- `docker-compose.yml`: service `db`, image `pgvector/pgvector:1.0.0-pg18` (verified 2026-12-09; pg19 exists but is new; CI uses the same tag, checked by a unit test), published on `127.0.0.1:5433`, named volume, `pg_isready` healthcheck. Clients use `127.0.0.1`, not `localhost`: on Windows `localhost` tries IPv6 first and each connection waits ~2 s.
 - `src/job_finder/db/engine.py`: build the URL from `DatabaseConfig` + `JOB_FINDER_DB_PASSWORD`. A missing password is a hard error that names the fix.
 - `src/job_finder/db/base.py`: `DeclarativeBase` with a naming convention for constraints (stable autogenerate names).
 - `src/job_finder/db/migrations/` (`env.py`, `script.py.mako`, `versions/`). The first revision creates the `vector` extension.

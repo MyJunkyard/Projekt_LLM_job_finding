@@ -22,9 +22,25 @@ class LoggingConfig(BaseModel):
     level: LogLevel = "INFO"
 
 
+class DatabaseConfig(BaseModel):
+    """The ``database`` section: where the Postgres server is.
+
+    The password is not part of the config. It comes only from the
+    environment (see :mod:`job_finder.db.engine`).
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    host: str = "127.0.0.1"
+    port: int = Field(default=5433, ge=1, le=65535)
+    name: str = "job_finder"
+    user: str = "job_finder"
+
+
 class AppConfig(BaseModel):
     """The whole configuration file."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
+    database: DatabaseConfig = Field(default_factory=DatabaseConfig)

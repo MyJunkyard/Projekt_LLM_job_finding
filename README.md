@@ -25,7 +25,8 @@ machine.
 
 - Python 3.14
 - GNU Make (Windows: `choco install make` or `scoop install make`)
-- Docker (for PostgreSQL with pgvector) and Ollama, from later build steps
+- Docker (PostgreSQL with pgvector runs in a container)
+- Ollama, from later build steps
 
 ## Installation
 
@@ -45,12 +46,35 @@ overwrites an existing copy. The active config is chosen in this order:
 `./params.yaml`. Secrets never go in config files; they come from environment
 variables.
 
+### Database
+
+PostgreSQL 18 with pgvector runs from `docker-compose.yml`, published on
+`127.0.0.1:5433` (5433 so it doesn't clash with a native Postgres on 5432).
+Set one password in two places:
+
+1. `POSTGRES_PASSWORD` in `secrets/.env` (created by `make init`), which
+   docker compose reads.
+2. The `JOB_FINDER_DB_PASSWORD` environment variable, which the app and the
+   tests read. Nothing loads `secrets/.env` automatically.
+
+```bash
+make up            # start Postgres and wait until it is healthy
+make db-migrate    # upgrade the schema to the newest revision
+```
+
 ## Usage
 
 ```bash
 python -m job_finder [--config PATH] <command>
 python -m job_finder check-config     # load and validate the config
+python -m job_finder db migrate       # upgrade the schema (default: head)
+python -m job_finder db revision -m "add postings"   # autogenerate a migration
+python -m job_finder db check         # fail if models need a new migration
 ```
+
+The schema is defined by SQLAlchemy models in `src/job_finder/db/models/`.
+Alembic migrations in `src/job_finder/db/migrations/versions/` are generated
+from them; review each generated revision before committing it.
 
 ### Run tests
 
@@ -58,6 +82,10 @@ python -m job_finder check-config     # load and validate the config
 make lint    # ruff + mypy
 make test    # pytest with branch coverage (fails under 80%)
 ```
+
+Database tests create a throwaway database on the Docker Postgres and drop it
+afterwards. Locally they skip with a hint when Postgres is down; in CI they
+run against a Postgres service container and fail if it is missing.
 
 ## Makefile reference
 
@@ -67,7 +95,13 @@ make test    # pytest with branch coverage (fails under 80%)
 | `check-config` | Fail early, with a hint, if the config is missing or invalid |
 | `lint` | `ruff check` and `mypy` |
 | `test` | The test suite with coverage |
+| `check-env` | Fail early, with a hint, if the database password is missing |
 | `lock` | Snapshot exact versions into `constraints.txt` |
+| `up` / `down` | Start (and wait for) / stop the Postgres container |
+| `db-migrate` | Upgrade the schema to the newest revision |
+| `db-revision M="..."` | Autogenerate a migration from model changes |
+| `db-check` | Fail if the models need a migration |
+| `db-shell` | Open `psql` in the container |
 | `clean` | Remove tool caches |
 
 ## Project structure
@@ -77,6 +111,7 @@ src/job_finder/      the package
   cli.py             `python -m job_finder` commands
   config/            config models and the only YAML loader
   common/            shared modules (logging setup)
+  db/                engine, models, Alembic migrations
 tests/               unit/, integration/, functional/ (marker per directory)
 scripts/             developer helper scripts used by the Makefile
 docs/                project brief, conventions, plans

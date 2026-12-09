@@ -6,12 +6,13 @@ from job_finder.config.loader import (
     load_config,
     resolve_config_path,
 )
-from job_finder.config.models import AppConfig, LoggingConfig
+from job_finder.config.models import AppConfig, DatabaseConfig, LoggingConfig
 
 __all__ = [
     "CONFIG_ENV_VAR",
     "DEFAULT_CONFIG_NAME",
     "AppConfig",
+    "DatabaseConfig",
     "LoggingConfig",
     "load_config",
     "resolve_config_path",

@@ -1,0 +1,28 @@
+# Local services. Start with `make up` (docker compose --env-file secrets/.env).
+# CI runs the same Postgres image as a service container (.github/workflows/ci.yml);
+# keep the image tags in step (a unit test checks it).
+
+name: job_finder
+
+services:
+  db:
+    image: pgvector/pgvector:1.0.0-pg18
+    environment:
+      POSTGRES_USER: job_finder
+      POSTGRES_DB: job_finder
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in secrets/.env}
+    # TODO: Step 7 - narrower app and per-task roles; POSTGRES_USER is a superuser
+    ports:
+      # Localhost only, and 5433 so it doesn't clash with a native Postgres on 5432.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      # Postgres 18+ images keep their data under /var/lib/postgresql/<major>.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U job_finder -d job_finder"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
