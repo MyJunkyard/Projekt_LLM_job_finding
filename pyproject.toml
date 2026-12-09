@@ -1,0 +1,76 @@
+# Dependency split:
+# - [project.dependencies]: runtime libraries, with loose ranges capped at the
+#   next major version.
+# - [project.optional-dependencies] dev: lint, type check and test tools.
+# Exact versions live in constraints.txt (`make lock`). Install with:
+#   pip install -e ".[dev]" -c constraints.txt
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "job_finder"
+version = "0.1.0"
+description = "Find suitable job offers and tailor a CV and cover letter to a chosen one, with free, swappable LLMs."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "pydantic>=2.14,<3",
+    "pyyaml>=6.0,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.17,<1",
+    "mypy>=2.4,<3",
+    "pytest>=9.2,<10",
+    "pytest-cov>=7.1,<8",
+    "types-PyYAML>=6.0,<7",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "C4"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["job_finder"]
+
+[tool.mypy]
+python_version = "3.14"
+files = ["src/job_finder"]
+strict = true
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-v", "--strict-markers", "--strict-config"]
+markers = [
+    "unit: unit tests (fast, no external services)",
+    "integration: integration tests (multi-module, real local services)",
+    "functional: functional / end-to-end tests",
+    "db: needs the Postgres test service; runs in CI, skips locally only when unreachable",
+    "live_ollama: needs a local Ollama server; runs in CI, skips locally only when unreachable",
+]
+
+[tool.coverage.run]
+source = ["src/job_finder"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]

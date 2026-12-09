@@ -1,3 +1,42 @@
+# One rule: commit what you author, ignore what you generate.
+#
+# 1. Authored source       committed: src/, tests/, scripts/, .github/, pyproject.toml,
+#                          Makefile, docs/, README, LICENSE
+# 2. Bootstrap templates   committed: params.example.yaml, *.example, .gitkeep files
+# 3. Generated output      ignored:   data/**, logs/, reports/
+# 4. Secrets / local env   ignored:   secrets/*, .env, /params.yaml, venvs, caches, IDE files
+# 5. Private notes         ignored:   docs/local/, CLAUDE.md
+#
+# Don't add entries here to hide files that a tool writes where it shouldn't:
+# turn that output off at the source instead.
+
+# 3. Generated output
+data/**
+!data/**/
+!data/**/.gitkeep
+logs/
+reports/
+
+# 4. Secrets and local environment
+secrets/*
+!secrets/.env.example
+.env
+/params.yaml
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+# Written by VS Code (or one of its extensions); ignored by the user's decision.
 .approval_tests_temp/
+
+# 5. Private notes
 docs/local
 CLAUDE.md

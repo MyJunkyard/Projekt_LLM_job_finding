@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    # TODO: Step 0 WS2 - Postgres service container (pgvector/pgvector) for db tests
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            constraints.txt
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]" -c constraints.txt
+
+      - name: Show installed versions
+        run: pip freeze
+
+      - name: Create local config from templates
+        run: make init
+
+      - name: Ruff
+        run: python -m ruff check src/job_finder tests scripts
+
+      - name: Mypy
+        run: python -m mypy
+
+      - name: Tests
+        run: python -m pytest tests/ --cov=src/job_finder --cov-report=term-missing --cov-fail-under=80
+
+  # TODO: Step 1 - CPU Ollama job: install Ollama, cache ~/.ollama, pull a tiny model, run live_ollama tests
+  # TODO: Step 3 - eval-evidence gate: passing eval summary for the current prompt/schema/model, fresh recordings

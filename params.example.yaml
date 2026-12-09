@@ -1,0 +1,12 @@
+# job_finder configuration template (committed).
+#
+# `make init` copies this file to params.yaml (local, gitignored) and never
+# overwrites an existing copy. Change defaults here first, then mirror them
+# into your params.yaml.
+#
+# Local values to fill in params.yaml: none yet.
+# Secrets never go in this file; they come from environment variables.
+
+logging:
+  # DEBUG | INFO | WARNING | ERROR | CRITICAL
+  level: INFO
