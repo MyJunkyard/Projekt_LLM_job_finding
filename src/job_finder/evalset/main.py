@@ -9,17 +9,16 @@ language and split, the checklist tags not covered yet, and the set's content
 hash, which eval runs record as the eval-set version.
 """
 
-import hashlib
 import logging
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
+from job_finder.common.hashing import file_sha256, json_hash
+from job_finder.common.types import Lang
 from job_finder.evalset.manifest import (
     CHECKLIST_TAGS,
-    LANGUAGES,
     RAW_DIR,
-    Language,
     Manifest,
     Split,
     load_manifest,
@@ -29,19 +28,14 @@ MODULE_LOGGER_NAME = "job_finder.evalset.main"
 logger = logging.getLogger(MODULE_LOGGER_NAME)
 
 
-def file_sha256(path: Path) -> str:
-    """Return the hex sha256 of a file's bytes."""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def content_hash(manifest: Manifest) -> str:
     """Return the eval-set version: a hash of the manifest's content.
 
     The manifest pins every raw file by sha256, so once
     :func:`check_evalset` passes, this hash covers the raw files too. It
-    ignores YAML formatting and comments.
+    ignores YAML formatting, comments and key order.
     """
-    return hashlib.sha256(manifest.model_dump_json().encode("utf-8")).hexdigest()
+    return json_hash(manifest.model_dump(mode="json"))
 
 
 @dataclass(frozen=True)
@@ -63,7 +57,7 @@ class EvalsetReport:
         """True if the set has no problems."""
         return not self.problems
 
-    def counts(self) -> dict[tuple[Language, Split], int]:
+    def counts(self) -> dict[tuple[Lang, Split], int]:
         """Return the number of postings per (language, split)."""
         return dict(Counter((p.language, p.split) for p in self.manifest.postings))
 
@@ -100,9 +94,9 @@ def _file_problems(directory: Path, manifest: Manifest) -> list[str]:
 def _target_problems(manifest: Manifest) -> list[str]:
     problems = []
     targets = manifest.targets
-    for language in LANGUAGES:
+    for language in Lang:
         postings = [p for p in manifest.postings if p.language == language]
-        heldout = sum(p.split == "heldout" for p in postings)
+        heldout = sum(p.split == Split.HELDOUT for p in postings)
         if len(postings) < targets.per_language:
             problems.append(
                 f"{language}: {len(postings)} postings, a complete set needs "
@@ -158,9 +152,9 @@ def log_report(report: EvalsetReport) -> None:
         len(manifest.postings),
         "complete" if manifest.complete else "collection in progress",
     )
-    for language in LANGUAGES:
-        dev = counts.get((language, "dev"), 0)
-        heldout = counts.get((language, "heldout"), 0)
+    for language in Lang:
+        dev = counts.get((language, Split.DEV), 0)
+        heldout = counts.get((language, Split.HELDOUT), 0)
         logger.info(
             "  %s: %d dev + %d held-out (target: %d, %d of them held-out)",
             language,

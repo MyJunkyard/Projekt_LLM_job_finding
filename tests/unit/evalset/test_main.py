@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
+from job_finder.common.hashing import file_sha256
 from job_finder.evalset.main import (
     check_evalset,
     content_hash,
-    file_sha256,
     log_report,
 )
 from job_finder.evalset.manifest import CHECKLIST_TAGS, load_manifest
@@ -18,25 +18,6 @@ _COMPLETE = {
     "complete": True,
     "targets": {"per_language": 2, "heldout_per_language": 1},
 }
-
-
-class TestFileSha256:
-    """Pins that the hash is over the exact bytes."""
-
-    def test_known_value(self, tmp_path: Path) -> None:
-        """Positive: matches the sha256 of the bytes 'abc'."""
-        path = tmp_path / "f"
-        path.write_bytes(b"abc")
-        assert file_sha256(path) == (
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-        )
-
-    def test_line_endings_change_the_hash(self, tmp_path: Path) -> None:
-        """Negative: CRLF and LF versions of a text differ (why raw/ is -text)."""
-        lf, crlf = tmp_path / "lf", tmp_path / "crlf"
-        lf.write_bytes(b"a\nb\n")
-        crlf.write_bytes(b"a\r\nb\r\n")
-        assert file_sha256(lf) != file_sha256(crlf)
 
 
 class TestContentHash:
@@ -140,9 +121,9 @@ class TestCheckEvalset:
         problems = check_evalset(write_evalset(postings, **_COMPLETE),
                                  expect_synthetic=True).problems
         assert problems == (
-            "pl: 0 held-out postings, a complete set needs 1",
             "en: 1 postings, a complete set needs 2",
             "en: 0 held-out postings, a complete set needs 1",
+            "pl: 0 held-out postings, a complete set needs 1",
             "de: 1 postings, a complete set needs 2",
         )
 

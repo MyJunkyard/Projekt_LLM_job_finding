@@ -1,7 +1,7 @@
 """job_finder/config/loader.py — Choose and load the active configuration file.
 
-This is the only module that reads YAML configuration. The active file is
-chosen in this order:
+This module owns where the configuration comes from; the file is parsed by
+:mod:`job_finder.common.yamlio`. The active file is chosen in this order:
 
 1. an explicit path (the CLI's ``--config``);
 2. the :data:`CONFIG_ENV_VAR` environment variable;
@@ -17,8 +17,7 @@ import logging
 import os
 from pathlib import Path
 
-import yaml
-
+from job_finder.common.yamlio import load_model
 from job_finder.config.models import AppConfig
 
 MODULE_LOGGER_NAME = "job_finder.config.loader"
@@ -69,14 +68,12 @@ def load_config(path: str | Path) -> AppConfig:
             :class:`AppConfig`.
     """
     config_path = Path(path)
-    if not config_path.is_file():
-        logger.error("config file not found: %s", config_path)
-        raise FileNotFoundError(
-            f"config file not found at {config_path}; run `make init` to create "
-            f"{DEFAULT_CONFIG_NAME} from params.example.yaml, or pass --config PATH"
-        )
-    with config_path.open(encoding="utf-8") as f:
-        raw = yaml.safe_load(f)
-    config = AppConfig.model_validate(raw if raw is not None else {})
+    config = load_model(
+        config_path,
+        AppConfig,
+        what="config file",
+        hint=f"run `make init` to create {DEFAULT_CONFIG_NAME} from "
+        "params.example.yaml, or pass --config PATH",
+    )
     logger.debug("Loaded config from %s", config_path)
     return config

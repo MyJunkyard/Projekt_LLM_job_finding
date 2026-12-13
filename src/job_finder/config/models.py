@@ -1,36 +1,42 @@
 """job_finder/config/models.py — Pydantic models of the configuration file.
 
 These models are the single definition of what ``params.yaml`` may contain.
-Every model forbids unknown keys, so a typo in the YAML fails at load time
-instead of being silently ignored. Each top-level section gets its own model,
-so functions can take only the section they need.
+Every model is a :class:`~job_finder.common.models.FrozenModel`, so a typo
+in the YAML fails at load time instead of being silently ignored. Each
+top-level section gets its own model, so functions can take only the section
+they need.
 """
 
+from enum import StrEnum
 from pathlib import Path
-from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
-#: Log levels accepted in the ``logging.level`` setting.
-LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+from job_finder.common.models import FrozenModel
 
 
-class LoggingConfig(BaseModel):
+class LogLevel(StrEnum):
+    """Log levels accepted in the ``logging.level`` setting."""
+
+    DEBUG = "DEBUG"
+    INFO = "INFO"
+    WARNING = "WARNING"
+    ERROR = "ERROR"
+    CRITICAL = "CRITICAL"
+
+
+class LoggingConfig(FrozenModel):
     """The ``logging`` section: package log level."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    level: LogLevel = "INFO"
+    level: LogLevel = LogLevel.INFO
 
 
-class DatabaseConfig(BaseModel):
+class DatabaseConfig(FrozenModel):
     """The ``database`` section: where the Postgres server is.
 
     The password is not part of the config. It comes only from the
     environment (see :mod:`job_finder.db.engine`).
     """
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
 
     host: str = "127.0.0.1"
     port: int = Field(default=5433, ge=1, le=65535)
@@ -38,13 +44,11 @@ class DatabaseConfig(BaseModel):
     user: str = "job_finder"
 
 
-class EvalsetsConfig(BaseModel):
+class EvalsetsConfig(FrozenModel):
     """The ``evalsets`` section: where the eval sets are.
 
     Relative paths are resolved against the directory of the config file.
     """
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
 
     #: The committed set of fictional postings.
     synthetic_dir: Path = Path("evalsets/synthetic")
@@ -52,10 +56,8 @@ class EvalsetsConfig(BaseModel):
     real_dir: Path | None = Path("data/evalsets/real")
 
 
-class AppConfig(BaseModel):
+class AppConfig(FrozenModel):
     """The whole configuration file."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
 
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)

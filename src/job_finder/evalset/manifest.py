@@ -16,11 +16,15 @@ and real postings don't mix. :mod:`job_finder.evalset.main` checks the files.
 """
 
 from datetime import date
+from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Literal, Self
 
-import yaml
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import Field, StringConstraints, model_validator
+
+from job_finder.common.models import FrozenModel
+from job_finder.common.types import Lang, Sha256, Slug
+from job_finder.common.yamlio import load_model
 
 #: File name of the manifest inside an eval-set directory.
 MANIFEST_NAME = "manifest.yaml"
@@ -31,11 +35,14 @@ RAW_SUFFIXES = (".html", ".txt")
 #: ``source`` value of every posting in a synthetic set, and only there.
 SYNTHETIC_SOURCE = "synthetic"
 
-#: Languages in scope. The label is the posting's main language, set by a human.
-Language = Literal["pl", "en", "de"]
-LANGUAGES: tuple[Language, ...] = ("pl", "en", "de")
-#: ``heldout`` postings are never used for few-shot examples or prompt tuning.
-Split = Literal["dev", "heldout"]
+
+class Split(StrEnum):
+    """Which part of an eval set a posting belongs to."""
+
+    DEV = "dev"
+    #: Never used for few-shot examples or prompt tuning.
+    HELDOUT = "heldout"
+
 
 #: Tags from the collection checklist in docs/evalset_guide.md. Other tags are
 #: allowed; these are the ones a finished set should cover.
@@ -56,15 +63,14 @@ CHECKLIST_TAGS: tuple[str, ...] = (
     "boilerplate-heavy",
 )
 
-PostingId = Annotated[str, StringConstraints(pattern=r"^(pl|en|de)-\d{3}$")]
-Tag = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
-Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+#: ``<language>-<3 digits>``, e.g. ``pl-007``.
+PostingId = Annotated[
+    str, StringConstraints(pattern=rf"^({'|'.join(Lang)})-\d{{3}}$")
+]
 
 
-class Targets(BaseModel):
+class Targets(FrozenModel):
     """How many postings a complete set has, per language."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
 
     per_language: int = Field(ge=1)
     heldout_per_language: int = Field(ge=0)
@@ -76,14 +82,13 @@ class Targets(BaseModel):
         return self
 
 
-class PostingEntry(BaseModel):
+class PostingEntry(FrozenModel):
     """One posting of an eval set."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
 
     #: Stable id, ``<language>-<3 digits>``. Never reused, even after removal.
     id: PostingId
-    language: Language
+    #: The posting's main language, set by a human.
+    language: Lang
     #: Where it came from, e.g. ``greenhouse``, ``pracuj.pl``, ``synthetic``.
     source: str = Field(min_length=1)
     url: str | None = None
@@ -92,7 +97,7 @@ class PostingEntry(BaseModel):
     raw_file: str
     sha256: Sha256
     split: Split
-    tags: tuple[Tag, ...] = ()
+    tags: tuple[Slug, ...] = ()
     #: Id of the same job posted in another language, if any.
     variant_of: PostingId | None = None
 
@@ -117,10 +122,8 @@ class PostingEntry(BaseModel):
         return self
 
 
-class Manifest(BaseModel):
+class Manifest(FrozenModel):
     """The whole ``manifest.yaml`` of one eval set."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
 
     #: Manifest format version.
     version: Literal[1]
@@ -193,12 +196,10 @@ def load_manifest(directory: Path) -> Manifest:
         yaml.YAMLError: The file isn't valid YAML.
         pydantic.ValidationError: The content doesn't match the format.
     """
-    path = manifest_path(directory)
-    if not path.is_file():
-        raise FileNotFoundError(
-            f"eval-set manifest not found at {path}; run `make init` for the "
-            "local real set, see docs/evalset_guide.md"
-        )
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    return Manifest.model_validate(data)
+    return load_model(
+        manifest_path(directory),
+        Manifest,
+        what="eval-set manifest",
+        hint="run `make init` for the local real set, see docs/evalset_guide.md",
+    )
 

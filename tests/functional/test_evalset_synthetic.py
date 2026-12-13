@@ -4,8 +4,8 @@ import shutil
 from pathlib import Path
 
 from job_finder.cli import main
+from job_finder.common.types import Lang
 from job_finder.evalset.main import check_evalset
-from job_finder.evalset.manifest import LANGUAGES
 
 
 def _synthetic_dir(repo_root: Path) -> Path:
@@ -32,7 +32,7 @@ class TestSyntheticEvalset:
         assert report.manifest.complete
         assert report.missing_checklist_tags() == ()
         postings = report.manifest.postings
-        assert {p.language for p in postings} == set(LANGUAGES)
+        assert {p.language for p in postings} == set(Lang)
         assert any(p.variant_of for p in postings)
         assert {Path(p.raw_file).suffix for p in postings} == {".html", ".txt"}
 
