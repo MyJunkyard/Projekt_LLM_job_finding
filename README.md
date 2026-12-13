@@ -71,10 +71,13 @@ python -m job_finder db migrate       # upgrade the schema (default: head)
 python -m job_finder db revision -m "add postings"   # autogenerate a migration
 python -m job_finder db check         # fail if models need a new migration
 python -m job_finder evalset check [--set synthetic|real]   # check eval sets
+python -m job_finder profile import PATH [--yes|--dry-run]  # load the profile
+python -m job_finder profile export PATH                    # write it back
 ```
 
-The schema is defined by SQLAlchemy models in `src/job_finder/db/models/`.
-Alembic migrations in `src/job_finder/db/migrations/versions/` are generated
+The schema is defined by SQLAlchemy models that live with their feature
+(`src/job_finder/profile/tables.py`) and are gathered in
+`src/job_finder/schema.py`. Alembic migrations in `src/job_finder/db/migrations/versions/` are generated
 from them; review each generated revision before committing it.
 
 ### Eval sets
@@ -84,6 +87,15 @@ prompt choices are measured on. It stays local in `data/evalsets/real/`.
 The repo holds only 9 fictional postings in `evalsets/synthetic/`, which CI
 checks. [docs/evalset_guide.md](docs/evalset_guide.md) describes how to
 collect postings and fill the manifest.
+
+### Master profile
+
+Your CV material lives in Postgres as a master profile: roles, the items
+(claims) in them, the skills each item shows, and PL/DE translations. You
+edit it as one YAML file in `data/profile/` (`make profile-export`, edit,
+`make profile-import`). [docs/profile_guide.md](docs/profile_guide.md)
+describes the format and workflow; [docs/profile_model.md](docs/profile_model.md)
+the model behind it.
 
 ### Run tests
 
@@ -112,29 +124,47 @@ run against a Postgres service container and fail if it is missing.
 | `db-check` | Fail if the models need a migration |
 | `db-shell` | Open `psql` in the container |
 | `evalset-check` | Check the eval sets against their manifests |
+| `profile-import` / `profile-export` | Load / write `data/profile/profile.yaml` (`PROFILE=` to change) |
+| `profile-backup` | Export the profile and `pg_dump` the database into `data/profile/` |
 | `clean` | Remove tool caches |
 
 ## Project structure
 
 ```
-src/job_finder/      the package
-  cli.py             `python -m job_finder` commands
-  config/            config models and the config loader
-  common/            shared modules (logging setup)
-  db/                engine, models, Alembic migrations
-  evalset/           eval-set manifest format and checker
-evalsets/            synthetic eval set and the real-set template
-tests/               unit/, integration/, functional/ (marker per directory)
-scripts/             developer helper scripts used by the Makefile
-docs/                project brief, conventions, plans, guides
+src/job_finder/        the package
+  cli/                 `python -m job_finder` commands, one module per group
+  common/              shared building blocks: model base, types, YAML,
+                       hashing, logging setup
+  config/              config models and the config loader
+  db/                  engine and sessions, declarative base, migrations
+  schema.py            gathers every feature's tables for Alembic and tests
+  evalset/             eval-set manifest format and checker
+  profile/             master profile
+    model/             what a profile is: pure, validated values
+    ids.py             ID formats, numbering new entries
+    yaml_file.py       the YAML file you edit
+    tables.py          its Postgres tables
+    repository.py      profile <-> tables
+    changes.py         what an import would change
+    importer.py        the import and export flows
+    graph.py           walking skill relations
+evalsets/              synthetic eval set and the real-set template
+tests/                 unit/, integration/, functional/ (marker per directory)
+  fixtures/            test data and the Postgres fixtures
+scripts/               developer helper scripts used by the Makefile
+docs/                  project brief, conventions, guides
 ```
+
+Features keep their tables next to their code; `db/` imports no feature.
+`tests/unit/test_layers.py` checks which module may import which.
 
 ## What's committed vs. local
 
 Authored files (code, tests, docs, templates) are committed. Generated output
 (`data/`, `logs/`, `reports/`), secrets (`secrets/`), the local
 `params.yaml` and private notes (`docs/local/`) are not. Real job postings
-used for evaluation stay local; the repo holds only synthetic examples.
+used for evaluation and your profile (`data/profile/`) stay local; the repo
+holds only synthetic examples.
 
 ## License
 

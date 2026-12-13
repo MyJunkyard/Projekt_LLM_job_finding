@@ -1,4 +1,4 @@
-"""job_finder/db/main.py — Run Alembic migrations for the ``db`` CLI commands.
+"""job_finder/db/migrate.py — Run Alembic migrations for the ``db`` CLI commands.
 
 Alembic is configured in code by :func:`alembic_config`; there is no
 ``alembic.ini``. The migration scripts ship inside the package
@@ -18,7 +18,7 @@ from sqlalchemy import URL, create_engine, pool
 
 from job_finder.db.engine import safe_url
 
-MODULE_LOGGER_NAME = "job_finder.db.main"
+MODULE_LOGGER_NAME = "job_finder.db.migrate"
 logger = logging.getLogger(MODULE_LOGGER_NAME)
 
 #: Directory holding ``env.py``, the revision template and ``versions/``.

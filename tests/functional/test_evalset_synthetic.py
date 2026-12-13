@@ -5,7 +5,7 @@ from pathlib import Path
 
 from job_finder.cli import main
 from job_finder.common.types import Lang
-from job_finder.evalset.main import check_evalset
+from job_finder.evalset.check import check_evalset
 
 
 def _synthetic_dir(repo_root: Path) -> Path:

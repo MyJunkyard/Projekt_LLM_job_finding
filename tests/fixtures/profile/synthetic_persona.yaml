@@ -1,0 +1,561 @@
+# Synthetic persona: a fictional profile for tests and examples.
+# Every person, organisation and link is invented; links use example.com.
+# The employers are the fictional companies of the synthetic eval postings
+# (evalsets/synthetic/), so matching can be tested end to end.
+# Item i007 has a deliberately stale German text (an outdated source_hash).
+version: 1
+basics:
+  full_name: Ewa Przykładowa
+  email: ewa.przykladowa@example.com
+  phone: +48 000 000 000
+  city: Wrocław
+  country_code: PL
+  links:
+  - network: Git
+    url: https://git.example.com/ewa
+  - network: Portfolio
+    url: https://ewa.example.com
+  texts:
+    en:
+      headline: Python backend developer with a data analysis background
+      summary: Backend developer building APIs in FastAPI and PostgreSQL, after
+        three and a half years of data analysis and forecasting in logistics.
+    pl:
+      headline: Programistka backendu w Pythonie z doświadczeniem w analizie danych
+      summary: Programistka backendu tworząca API w FastAPI i PostgreSQL, wcześniej
+        przez trzy i pół roku analityczka danych i prognoz w logistyce.
+      status: reviewed
+    de:
+      headline: Python-Backend-Entwicklerin mit Erfahrung in der Datenanalyse
+      summary: Backend-Entwicklerin für APIs mit FastAPI und PostgreSQL, zuvor
+        dreieinhalb Jahre Datenanalyse und Prognosen in der Logistik.
+      status: draft
+roles:
+- id: r01
+  kind: education
+  organisation: Odra University
+  location: Wrocław
+  start: 2017-10
+  end: 2019-07
+  texts:
+    en:
+      title: MSc in Applied Mathematics
+      summary: Specialisation in statistics and data analysis.
+    pl:
+      title: Magister matematyki stosowanej
+      summary: Specjalność statystyka i analiza danych.
+      status: reviewed
+    de:
+      title: Master of Science in Angewandter Mathematik
+      summary: Schwerpunkt Statistik und Datenanalyse.
+      status: reviewed
+  items:
+  - id: i001
+    kind: thesis
+    texts:
+      en:
+        title: Forecasting tram passenger numbers with gradient boosting
+        text: Built and evaluated daily passenger forecasts for 20 tram lines from
+          ticket and weather data.
+      pl:
+        title: Prognozowanie liczby pasażerów tramwajów metodą gradient boosting
+        text: Zbudowała i oceniła dzienne prognozy pasażerów dla 20 linii tramwajowych
+          na podstawie danych biletowych i pogodowych.
+        status: reviewed
+      de:
+        title: Prognose der Fahrgastzahlen von Straßenbahnen mit Gradient Boosting
+        text: Tägliche Fahrgastprognosen für 20 Straßenbahnlinien aus Ticket- und
+          Wetterdaten erstellt und bewertet.
+        status: reviewed
+    skills:
+      time-series-forecasting: core
+      python: core
+      scikit-learn: core
+      statistics: supporting
+  - id: i002
+    kind: award
+    organisation: Odra University
+    start: 2018
+    texts:
+      en:
+        title: Rector's scholarship for the top 5% of students
+      pl:
+        title: Stypendium rektora dla 5% najlepszych studentów
+        status: reviewed
+      de:
+        title: Stipendium des Rektors für die besten 5 % der Studierenden
+        status: reviewed
+- id: r02
+  kind: work
+  organisation: Morwa Logistics S.A.
+  location: Gdańsk
+  start: 2019-10
+  end: 2023-02
+  employment_type: full-time
+  texts:
+    en:
+      title: Data Analyst
+    pl:
+      title: Analityczka danych
+      status: reviewed
+    de:
+      title: Datenanalystin
+      status: reviewed
+  items:
+  - id: i003
+    kind: achievement
+    texts:
+      en:
+        text: Automated the weekly operations reports in Python and pandas, which
+          replaced a day of manual work in Excel every week.
+      pl:
+        text: Zautomatyzowała cotygodniowe raporty operacyjne w Pythonie i pandas,
+          co zastąpiło dzień ręcznej pracy w Excelu w każdym tygodniu.
+        status: reviewed
+      de:
+        text: Die wöchentlichen Betriebsberichte mit Python und pandas
+          automatisiert, was jede Woche einen Tag Handarbeit in Excel ersetzte.
+        status: reviewed
+    skills:
+      python: core
+      pandas: core
+      excel: supporting
+  - id: i004
+    kind: achievement
+    texts:
+      en:
+        text: Wrote SQL data quality checks for the warehouse system that cut stock
+          discrepancies by 40%.
+      pl:
+        text: Napisała w SQL testy jakości danych systemu magazynowego, które
+          zmniejszyły rozbieżności stanów o 40%.
+        status: reviewed
+      de:
+        text: SQL-Prüfungen der Datenqualität für das Lagersystem geschrieben, die
+          Bestandsabweichungen um 40 % senkten.
+        status: draft
+    skills:
+      sql: core
+      data-quality: core
+      postgresql: supporting
+  - id: i005
+    kind: responsibility
+    texts:
+      en:
+        text: Maintained Power BI dashboards for three depots.
+      pl:
+        text: Utrzymywała dashboardy Power BI dla trzech magazynów.
+        status: reviewed
+      de:
+        text: Betreuung der Power-BI-Dashboards für drei Depots.
+        status: reviewed
+    skills:
+      power-bi: core
+      sql: supporting
+  - id: i006
+    kind: achievement
+    start: 2021-03
+    end: 2022-06
+    texts:
+      en:
+        text: Built a weekly container volume forecast for port planning; its error
+          was 15% lower than the spreadsheet method it replaced.
+      pl:
+        text: Zbudowała tygodniową prognozę liczby kontenerów dla planowania w
+          porcie; jej błąd był o 15% mniejszy niż w zastąpionej metodzie
+          arkuszowej.
+        status: reviewed
+      de:
+        text: Eine wöchentliche Prognose des Containeraufkommens für die
+          Hafenplanung erstellt; ihr Fehler lag 15 % unter dem der ersetzten
+          Tabellenmethode.
+        status: draft
+    skills:
+      time-series-forecasting: core
+      scikit-learn: core
+      pandas: supporting
+- id: r03
+  kind: work
+  organisation: Zielony Most Software Sp. z o.o.
+  location: Wrocław
+  start: 2023-03
+  employment_type: full-time
+  texts:
+    en:
+      title: Backend Developer
+      summary: Backend of a route-planning platform for transport companies.
+    pl:
+      title: Programistka backendu
+      summary: Backend platformy do planowania tras dla firm przewozowych.
+      status: reviewed
+    de:
+      title: Backend-Entwicklerin
+      summary: Backend einer Routenplanungsplattform für Transportunternehmen.
+      status: reviewed
+  items:
+  - id: i007
+    kind: achievement
+    texts:
+      en:
+        text: Built the route-import API in FastAPI and PostgreSQL that replaced a
+          nightly batch job; routes now appear within a minute.
+      pl:
+        text: Zbudowała w FastAPI i PostgreSQL API do importu tras, które zastąpiło
+          nocny proces wsadowy; trasy pojawiają się teraz w ciągu minuty.
+        status: reviewed
+      de:
+        text: Die Routenimport-API mit FastAPI und PostgreSQL gebaut, die einen
+          nächtlichen Batch-Job ersetzte.
+        status: reviewed
+        source_hash: '0000000000000000000000000000000000000000000000000000000000000000'
+    skills:
+      fastapi: core
+      postgresql: core
+      sqlalchemy: supporting
+      docker: supporting
+  - id: i008
+    kind: achievement
+    texts:
+      en:
+        text: Rewrote the depot-distance queries with PostGIS indexes, making them
+          five times faster.
+      pl:
+        text: Przepisała zapytania o odległości od zajezdni z użyciem indeksów
+          PostGIS, przez co działają pięć razy szybciej.
+        status: reviewed
+      de:
+        text: Die Abfragen der Depotentfernungen mit PostGIS-Indizes neu
+          geschrieben und damit fünfmal schneller gemacht.
+        status: reviewed
+    skills:
+      postgis: core
+      postgresql: supporting
+      sql: supporting
+  - id: i009
+    kind: responsibility
+    texts:
+      en:
+        text: Maintain the GitLab CI pipelines and the pytest suite, which covers
+          85% of the backend.
+      pl:
+        text: Utrzymuje pipeline'y GitLab CI i testy w pytest, które pokrywają 85%
+          backendu.
+        status: reviewed
+      de:
+        text: Betreuung der GitLab-CI-Pipelines und der pytest-Tests, die 85 % des
+          Backends abdecken.
+        status: reviewed
+    skills:
+      gitlab-ci: core
+      pytest: core
+      docker: supporting
+  - id: i010
+    kind: achievement
+    texts:
+      en:
+        text: Moved route optimisation to a Celery task queue, so planners no
+          longer wait for long runs.
+      pl:
+        text: Przeniosła optymalizację tras do kolejki zadań Celery, dzięki czemu
+          planiści nie czekają już na długie obliczenia.
+        status: reviewed
+      de:
+        text: Die Routenoptimierung in eine Celery-Aufgabenwarteschlange verlagert,
+          sodass Planer nicht mehr auf lange Läufe warten.
+        status: draft
+    skills:
+      celery: core
+      python: supporting
+  - id: i011
+    kind: responsibility
+    texts:
+      en:
+        text: Mentor two junior developers through their first year.
+      pl:
+        text: Jest mentorką dwojga młodszych programistów w ich pierwszym roku.
+        status: reviewed
+      de:
+        text: Betreuung von zwei Junior-Entwicklern in ihrem ersten Jahr.
+        status: reviewed
+    skills:
+      mentoring: core
+  - id: i012
+    kind: achievement
+    texts:
+      en:
+        text: Designed the REST API for the drivers' mobile app, used by 400
+          drivers.
+      pl:
+        text: Zaprojektowała REST API dla aplikacji mobilnej kierowców, z której
+          korzysta 400 kierowców.
+        status: reviewed
+      de:
+        text: Die REST-API für die mobile App der Fahrer entworfen, die 400 Fahrer
+          nutzen.
+        status: reviewed
+    skills:
+      rest-api: core
+      fastapi: supporting
+items:
+- id: i013
+  kind: certificate
+  organisation: Goethe-Institut
+  start: 2022-06
+  texts:
+    en:
+      title: Goethe-Zertifikat B2
+    pl:
+      title: Goethe-Zertifikat B2
+      status: reviewed
+    de:
+      title: Goethe-Zertifikat B2
+      status: reviewed
+- id: i014
+  kind: project
+  start: 2021
+  end: 2023
+  url: https://git.example.com/ewa/tramstat
+  texts:
+    en:
+      title: tramstat
+      text: An open-source Python library for timetable statistics from GTFS
+        feeds, tested on GitHub Actions.
+    pl:
+      title: tramstat
+      text: Biblioteka open source w Pythonie do statystyk rozkładów jazdy z
+        danych GTFS, testowana w GitHub Actions.
+      status: reviewed
+    de:
+      title: tramstat
+      text: Eine Open-Source-Python-Bibliothek für Fahrplanstatistiken aus
+        GTFS-Daten, getestet mit GitHub Actions.
+      status: draft
+  skills:
+    python: core
+    pandas: core
+    github-actions: core
+    pytest: supporting
+- id: i015
+  kind: course
+  organisation: Example Academy
+  start: 2023-05
+  texts:
+    en:
+      title: Docker and container fundamentals
+  skills:
+    docker: core
+    linux: supporting
+skills:
+- id: python
+  name: Python
+  kind: language
+  refs:
+    stackoverflow: python
+    wikidata:
+      ref: Q28865
+      label: Python
+- id: sql
+  name: SQL
+  kind: language
+  refs:
+    stackoverflow: sql
+    wikidata: Q47607
+- id: python-web-frameworks
+  name: Python web frameworks
+  kind: concept
+  labels:
+    pl:
+    - frameworki webowe Pythona
+    de:
+    - Python-Webframeworks
+  broader:
+  - python
+- id: fastapi
+  name: FastAPI
+  kind: library
+  refs:
+    stackoverflow: fastapi
+    wikidata: Q101119404
+  broader:
+  - python-web-frameworks
+  related:
+  - skill: sqlalchemy
+    source: stackoverflow
+- id: django
+  name: Django
+  kind: library
+  refs:
+    stackoverflow: django
+    wikidata: Q842014
+  broader:
+  - python-web-frameworks
+  alternative:
+  - fastapi
+- id: sqlalchemy
+  name: SQLAlchemy
+  kind: library
+  refs:
+    stackoverflow: sqlalchemy
+- id: pandas
+  name: pandas
+  kind: library
+  refs:
+    stackoverflow: pandas
+    wikidata: Q15967387
+  related:
+  - scikit-learn
+- id: scikit-learn
+  name: scikit-learn
+  kind: library
+  labels:
+    en:
+    - sklearn
+  refs:
+    stackoverflow: scikit-learn
+- id: pytest
+  name: pytest
+  kind: library
+  refs:
+    stackoverflow: pytest
+- id: celery
+  name: Celery
+  kind: library
+  refs:
+    stackoverflow: celery
+- id: relational-databases
+  name: Relational databases
+  kind: concept
+  labels:
+    pl:
+    - relacyjne bazy danych
+    de:
+    - relationale Datenbanken
+- id: postgresql
+  name: PostgreSQL
+  kind: tool
+  labels:
+    en:
+    - Postgres
+  refs:
+    stackoverflow: postgresql
+    wikidata: Q192490
+  broader:
+  - relational-databases
+  related:
+  - sqlalchemy
+- id: postgis
+  name: PostGIS
+  kind: tool
+  refs:
+    stackoverflow: postgis
+  broader:
+  - postgresql
+- id: docker
+  name: Docker
+  kind: tool
+  refs:
+    stackoverflow: docker
+    wikidata: Q15206305
+- id: linux
+  name: Linux
+  kind: platform
+  refs:
+    stackoverflow: linux
+- id: ci-cd
+  name: CI/CD
+  kind: concept
+  labels:
+    en:
+    - continuous integration
+    - CI
+- id: github-actions
+  name: GitHub Actions
+  kind: tool
+  refs:
+    stackoverflow: github-actions
+  broader:
+  - ci-cd
+  alternative:
+  - gitlab-ci
+- id: gitlab-ci
+  name: GitLab CI
+  kind: tool
+  refs:
+    stackoverflow: gitlab-ci
+  broader:
+  - ci-cd
+- id: excel
+  name: Microsoft Excel
+  kind: tool
+  labels:
+    en:
+    - Excel
+    - MS Excel
+    pl:
+    - Excel
+  refs:
+    stackoverflow: excel
+    wikidata: Q11272
+- id: power-bi
+  name: Power BI
+  kind: tool
+  refs:
+    stackoverflow: powerbi
+- id: rest-api
+  name: REST API
+  kind: practice
+  labels:
+    en:
+    - REST
+    - RESTful API
+  refs:
+    stackoverflow: rest
+- id: data-quality
+  name: Data quality
+  kind: practice
+  labels:
+    pl:
+    - label: jakość danych
+      source: wikidata
+    de:
+    - label: Datenqualität
+      source: wikidata
+  refs:
+    wikidata:
+      ref: Q1757694
+      label: data quality
+- id: time-series-forecasting
+  name: Time series forecasting
+  kind: practice
+  labels:
+    en:
+    - forecasting
+    pl:
+    - prognozowanie szeregów czasowych
+    de:
+    - Zeitreihenprognose
+- id: statistics
+  name: Statistics
+  kind: domain
+  labels:
+    pl:
+    - label: statystyka
+      source: wikidata
+    de:
+    - label: Statistik
+      source: wikidata
+  refs:
+    stackoverflow: statistics
+    wikidata: Q12483
+- id: mentoring
+  name: Mentoring
+  kind: practice
+languages:
+- code: pl
+  level: native
+- code: en
+  level: C1
+- code: de
+  level: B2
+  note: Fluent in meetings; formal writing is slower.
+  certificate: i013

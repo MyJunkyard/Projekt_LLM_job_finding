@@ -11,11 +11,13 @@
 PYTHON ?= python
 LINT_PATHS := src/job_finder tests scripts
 COMPOSE := docker compose --env-file secrets/.env
+# The personal profile file (gitignored); override with PROFILE=path.
+PROFILE ?= data/profile/profile.yaml
 
-.PHONY: help init check-config check-env lint test lock up down db-migrate db-revision db-check db-shell evalset-check clean
+.PHONY: help init check-config check-env lint test lock up down db-migrate db-revision db-check db-shell evalset-check profile-import profile-export profile-backup clean
 
 help:
-	@echo "Targets: init check-config check-env lint test lock up down db-migrate db-revision db-check db-shell evalset-check clean"
+	@echo "Targets: init check-config check-env lint test lock up down db-migrate db-revision db-check db-shell evalset-check profile-import profile-export profile-backup clean"
 
 ## Create local config copies from the committed templates (never overwrites).
 init:
@@ -66,6 +68,19 @@ db-check: check-config
 ## Check the eval sets (synthetic, and the local real set) against their manifests.
 evalset-check: check-config
 	$(PYTHON) -m job_finder evalset check
+
+## Load the local profile file into the database (shows the changes, asks first).
+profile-import: check-config
+	$(PYTHON) -m job_finder profile import $(PROFILE)
+
+## Write the profile from the database to the local profile file.
+profile-export: check-config
+	$(PYTHON) -m job_finder profile export $(PROFILE)
+
+## Export the profile and dump the whole database into data/profile/.
+profile-backup: profile-export
+	$(COMPOSE) exec -T db pg_dump -U job_finder -d job_finder > data/profile/job_finder_$$(date +%Y%m%d).sql
+	@echo "backup written to data/profile/; copy it off this machine"
 
 db-shell:
 	$(COMPOSE) exec db psql -U job_finder -d job_finder

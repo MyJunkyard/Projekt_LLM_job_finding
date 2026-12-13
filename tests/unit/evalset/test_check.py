@@ -1,4 +1,4 @@
-"""Unit tests for evalset/main.py — file checks, targets, content hash, report."""
+"""Unit tests for evalset/check.py — file checks, targets, content hash, report."""
 
 import logging
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from job_finder.common.hashing import file_sha256
-from job_finder.evalset.main import (
+from job_finder.evalset.check import (
     check_evalset,
     content_hash,
     log_report,

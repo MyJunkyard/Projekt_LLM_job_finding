@@ -1,15 +1,18 @@
-"""job_finder/db/engine.py — Build the database URL and engine.
+"""job_finder/db/engine.py — Build the database URL and engine, and open sessions.
 
 The connection settings come from the ``database`` config section. The
 password comes only from the :data:`PASSWORD_ENV_VAR` environment variable,
 so it never sits in a config file. Log URLs with :func:`safe_url`, which hides
-the password.
+the password. A command opens its session with :func:`session_scope`.
 """
 
 import logging
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from sqlalchemy import URL, Engine, create_engine
+from sqlalchemy.orm import Session
 
 from job_finder.config.models import DatabaseConfig
 
@@ -74,3 +77,24 @@ def create_db_engine(url: URL) -> Engine:
     """
     logger.debug("Creating engine for %s", safe_url(url))
     return create_engine(url, pool_pre_ping=True)
+
+
+@contextmanager
+def session_scope(config: DatabaseConfig) -> Iterator[Session]:
+    """Open a session on the configured database for one command.
+
+    The caller commits; what it doesn't commit is rolled back when the block
+    ends. The engine is disposed afterwards.
+
+    Args:
+        config: The ``database`` config section.
+
+    Raises:
+        MissingPasswordError: If the password is not set.
+    """
+    engine = create_db_engine(database_url(config))
+    try:
+        with Session(engine) as session:
+            yield session
+    finally:
+        engine.dispose()

@@ -13,7 +13,7 @@ TEMPLATES: tuple[tuple[str, str], ...] = (
     ("secrets/.env.example", "secrets/.env"),
     ("evalsets/manifest.example.yaml", "data/evalsets/real/manifest.yaml"),
 )
-DIRS: tuple[str, ...] = ("data/evalsets/real/raw",)
+DIRS: tuple[str, ...] = ("data/evalsets/real/raw", "data/profile")
 
 
 def main() -> int:

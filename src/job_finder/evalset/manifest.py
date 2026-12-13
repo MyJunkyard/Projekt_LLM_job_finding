@@ -12,7 +12,7 @@ The manifest lists every posting with its language, source, split and the
 sha256 of its raw file. The committed synthetic set and the local real set use
 the same format. The models here check everything that can be checked without
 reading the raw files: id format, unique ids, variant pairs, and that synthetic
-and real postings don't mix. :mod:`job_finder.evalset.main` checks the files.
+and real postings don't mix. :mod:`job_finder.evalset.check` checks the files.
 """
 
 from datetime import date

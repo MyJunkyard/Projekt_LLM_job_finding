@@ -1,4 +1,4 @@
-"""job_finder/evalset/main.py — Check an eval set against its manifest and report it.
+"""job_finder/evalset/check.py — Check an eval set against its manifest and report it.
 
 :func:`check_evalset` loads the manifest (format rules are in
 :mod:`job_finder.evalset.manifest`), then checks the raw files: each listed
@@ -24,7 +24,7 @@ from job_finder.evalset.manifest import (
     load_manifest,
 )
 
-MODULE_LOGGER_NAME = "job_finder.evalset.main"
+MODULE_LOGGER_NAME = "job_finder.evalset.check"
 logger = logging.getLogger(MODULE_LOGGER_NAME)
 
 
