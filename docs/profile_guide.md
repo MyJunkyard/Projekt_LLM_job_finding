@@ -31,7 +31,9 @@ python -m job_finder profile export PATH
   lists; `--yes` writes without asking (scripts, CI). Without a terminal,
   one of the two is required.
 - `export` overwrites the file. If the file had other content (edits you
-  haven't imported), the old version is kept as `profile.yaml.bak`.
+  haven't imported), the old version is kept next to it as
+  `profile.yaml.<date>-<time>.bak`, e.g. `profile.yaml.20261215-142501.bak`.
+  Backups are never overwritten; delete old ones yourself.
 
 `data/profile/` is gitignored: your profile is personal data and never goes
 into the repo.

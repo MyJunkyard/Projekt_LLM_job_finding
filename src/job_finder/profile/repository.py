@@ -251,9 +251,11 @@ def write_profile(session: Session, profile: MasterProfile) -> None:
     Roles, items and skills are updated in place or added; the ones not in
     ``profile`` are retired (their rows and IDs stay). Everything they own
     (texts, labels, refs, relations, evidence) and the header and languages
-    are replaced. Retired IDs are not checked here: plan the import first
-    (:func:`job_finder.profile.changes.plan_import`). The caller commits;
-    the rule that a concept skill has a narrower skill is checked then.
+    are replaced. Plan the import first
+    (:func:`job_finder.profile.changes.plan_import`): it refuses a retired ID
+    with a message for the user; here it is only an error. The caller
+    commits; the rule that a concept skill has a narrower skill is checked
+    then.
 
     The writes go in three steps, which the database triggers need:
 
@@ -261,6 +263,10 @@ def write_profile(session: Session, profile: MasterProfile) -> None:
        a skill that turns into a concept.
     2. Update, add or retire the roles, skills and items.
     3. Add what they own, the header and the languages.
+
+    Raises:
+        ValueError: If ``profile`` holds the ID of a retired role, item or
+            skill. The session holds part of the writes; roll it back.
     """
     rows = _StoredRows.load(session)
     _clear_owned(session, rows)
@@ -343,13 +349,22 @@ def _upsert[R: _Retirable](
     model: BaseModel,
     **columns: Any,
 ) -> None:
-    """Set a row's columns from the model, adding the row if it is new."""
+    """Set a row's columns from the model, adding the row if it is new.
+
+    Raises:
+        ValueError: If the row is retired; retired rows are never written.
+    """
     values = _columns(row_type, model) | columns
     row = rows.get(values["id"])
     if row is None:
         row = rows[values["id"]] = row_type(**values)
         session.add(row)
         return
+    if row.retired_at is not None:
+        raise ValueError(
+            f"{row_type.__tablename__} {row.id} is retired and can't be written "
+            "again; plan the import first, which refuses retired IDs"
+        )
     for name, value in values.items():
         setattr(row, name, value)
 

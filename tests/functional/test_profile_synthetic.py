@@ -68,7 +68,7 @@ class TestPersonaRoundTrip:
         assert main(["--config", config, "profile", "export", str(profile)]) == 0
         ids = [item.id for _, item in load_profile(profile).all_items()]
         assert "i011" not in ids and ids.count("i016") == 1
-        assert (tmp_path / "profile.yaml.bak").is_file()
+        assert len(list(tmp_path.glob("profile.yaml.*.bak"))) == 1
 
 
 class TestImportSafety:

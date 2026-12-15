@@ -13,14 +13,23 @@ people. This module owns every difference between the two:
   listed by type under ``broader``, ``related`` and ``alternative``;
 - a text lists its content before its review fields.
 
+A long form and its shorthand in one entry don't replace each other:
+``relations`` and ``broader`` (etc.) are merged, and ``start`` next to a
+``period`` is left for validation to refuse.
+
 :func:`dump_profile` writes the shortest form, which loads back into an equal
-profile. The format is described in docs/profile_guide.md. Nothing here
-touches the database.
+profile. :func:`write_profile` writes it to disk without ever leaving a
+half-written file, and keeps a differing old file as a timestamped backup.
+The format is described in docs/profile_guide.md. Nothing here touches the
+database.
 """
 
 import copy
+import os
 import shutil
+import tempfile
 from collections.abc import Callable, Iterator
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -127,10 +136,14 @@ def _ids(entries: Any) -> Iterator[str]:
 
 
 def _expand_entry(entry: dict[str, Any], new_id: Callable[[], str]) -> None:
-    """Give a role or item its ID if it has none, and nest start/end."""
+    """Give a role or item its ID if it has none, and nest start/end.
+
+    An entry that has a ``period`` keeps its ``start`` and ``end`` as they
+    are, so validation refuses the mix rather than one replacing the other.
+    """
     if entry.get("id") is None:
         entry["id"] = new_id()
-    if any(key in entry for key in _PERIOD_KEYS):
+    if "period" not in entry and any(key in entry for key in _PERIOD_KEYS):
         entry["period"] = {key: entry.pop(key) for key in _PERIOD_KEYS if key in entry}
 
 
@@ -165,8 +178,12 @@ def _expand_skill(skill: dict[str, Any]) -> None:
             relations.append(
                 edge | {"type": relation_type.value} if isinstance(edge, dict) else edge
             )
-    if relations:
-        skill["relations"] = relations
+    if not relations:
+        return
+    listed = skill.setdefault("relations", [])
+    if isinstance(listed, list):
+        listed.extend(relations)
+    # Anything else under `relations` is left for validation to report.
 
 
 # --- Writing -----------------------------------------------------------------
@@ -189,19 +206,56 @@ def dump_profile(profile: MasterProfile) -> str:
 
 
 def write_profile(path: Path, profile: MasterProfile) -> Path | None:
-    """Write a profile file, keeping a differing old file as ``<name>.bak``.
+    """Write a profile file, keeping a differing old file as a backup.
+
+    The backup is ``<name>.<YYYYMMDD-HHMMSS>.bak`` next to the file, with
+    ``-2``, ``-3``, … added if that name is taken, so a backup never replaces
+    another. The content goes to a temporary file in the same directory,
+    which then replaces ``path``: an interrupted write leaves the old file
+    whole.
 
     Returns:
         The backup's path, or ``None`` if no backup was needed.
     """
-    content = dump_profile(profile)
+    content = dump_profile(profile).encode("utf-8")
     backup = None
-    if path.is_file() and path.read_text(encoding="utf-8") != content:
-        backup = path.with_name(path.name + ".bak")
+    if path.is_file() and path.read_bytes() != content:
+        backup = _free_backup_path(path)
         shutil.copyfile(path, backup)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8", newline="\n")
+    _replace(path, content)
     return backup
+
+
+def _timestamp() -> str:
+    """Return the local time for a backup name, to the second."""
+    return datetime.now().strftime("%Y%m%d-%H%M%S")
+
+
+def _free_backup_path(path: Path) -> Path:
+    """Return a backup name for ``path`` that no file has yet."""
+    stem = f"{path.name}.{_timestamp()}"
+    backup = path.with_name(f"{stem}.bak")
+    number = 2
+    while backup.exists():
+        backup = path.with_name(f"{stem}-{number}.bak")
+        number += 1
+    return backup
+
+
+def _replace(path: Path, content: bytes) -> None:
+    """Write ``path`` through a temporary file, removed again on failure."""
+    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.",
+                                         suffix=".tmp")
+    try:
+        with os.fdopen(handle, "wb") as file:
+            file.write(content)
+        if path.exists():
+            shutil.copymode(path, temporary)
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
 
 
 def _entry(entry: dict[str, Any]) -> dict[str, Any]:

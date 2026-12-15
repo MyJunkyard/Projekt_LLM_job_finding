@@ -80,7 +80,8 @@ class TestExport:
         path = tmp_path / "out.yaml"
         path.write_text("# old\n", encoding="utf-8")
         backup = importer.export_file(seeded, path)
-        assert backup == tmp_path / "out.yaml.bak"
+        assert backup is not None and backup.parent == tmp_path
+        assert backup.name.startswith("out.yaml.") and backup.suffix == ".bak"
         assert path.read_text(encoding="utf-8") == dump_profile(
             repository.read_profile(seeded)
         )

@@ -137,6 +137,19 @@ class TestRetirement:
         assert ("i011" in known.items, known.retired_items) == (True, {"i011"})
         assert known.retired_skills == {"mentoring"}
 
+    def test_writing_a_retired_id_raises(
+        self, seeded: Session, stored: MasterProfile
+    ) -> None:
+        """Negative: a profile that brings a retired item back is refused."""
+
+        def remove(data: dict[str, Any]) -> None:
+            role = _role(data, "r03")
+            role["items"] = [i for i in role["items"] if i["id"] != "i011"]
+
+        repository.write_profile(seeded, _edit(stored, remove))
+        with pytest.raises(ValueError, match="item i011 is retired"):
+            repository.write_profile(seeded, stored)
+
 
 class TestWriteOrder:
     """Pins the changes that need the three-step write."""

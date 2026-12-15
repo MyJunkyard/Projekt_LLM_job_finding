@@ -1,5 +1,7 @@
 """Unit tests for profile/yaml_file.py — the file format, shorthands and new IDs."""
 
+import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -7,6 +9,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
+from job_finder.profile import yaml_file
 from job_finder.profile.ids import IdAllocator, KnownIds
 from job_finder.profile.model import MasterProfile, Origin, PartialDate, RelationType
 from job_finder.profile.yaml_file import (
@@ -71,6 +74,10 @@ class TestReading:
             (lambda d: _skill(d, "docker").update(related=["docker"]), "itself"),
             (lambda d: _skill(d, "docker").update(broader="linux"), "relations"),
             (lambda d: d["roles"][0].update(colour="red"), "colour"),
+            (lambda d: d["roles"][0].update(period={"start": "2017-10"}),
+             r"roles\.0\.start\s+Extra inputs"),
+            (lambda d: _skill(d, "fastapi").update(relations="sqlalchemy"),
+             "relations"),
         ],
     )
     def test_invalid_files(
@@ -81,6 +88,16 @@ class TestReading:
         change(data)
         with pytest.raises(ValidationError, match=message):
             parse_profile(data)
+
+    def test_long_and_short_relations_merge(
+        self, persona_path: Path, persona: MasterProfile
+    ) -> None:
+        """Positive: `relations` next to `broader` in one skill: both are kept."""
+        data = _file_data(persona_path)
+        fastapi = _skill(data, "fastapi")
+        fastapi["relations"] = [{"type": "related"} | edge
+                                for edge in fastapi.pop("related")]
+        assert parse_profile(data) == persona
 
     def test_not_a_mapping(self) -> None:
         """Negative: a list or a scalar is not a profile, nor are scalar roles."""
@@ -171,7 +188,41 @@ class TestWriting:
         assert write_profile(path, persona) is None
         path.write_text("# my unsaved edits\n", encoding="utf-8")
         backup = write_profile(path, persona)
-        assert backup == path.with_name("profile.yaml.bak")
-        assert backup is not None
+        assert backup is not None and backup.parent == path.parent
+        assert re.fullmatch(r"profile\.yaml\.\d{8}-\d{6}\.bak", backup.name)
         assert backup.read_text(encoding="utf-8") == "# my unsaved edits\n"
         assert path.read_text(encoding="utf-8") == dump_profile(persona)
+        assert sorted(p.name for p in path.parent.iterdir()) == [
+            "profile.yaml", backup.name
+        ]
+
+    def test_backups_never_replace_each_other(
+        self, persona: MasterProfile, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Positive: two exports over edits in the same second keep both edits."""
+        monkeypatch.setattr(yaml_file, "_timestamp", lambda: "20261215-120000")
+        path = tmp_path / "profile.yaml"
+        backups = []
+        for edit in ("# first edits\n", "# second edits\n"):
+            path.write_text(edit, encoding="utf-8")
+            backups.append(write_profile(path, persona))
+        assert [(b.name, b.read_text(encoding="utf-8")) for b in backups if b] == [
+            ("profile.yaml.20261215-120000.bak", "# first edits\n"),
+            ("profile.yaml.20261215-120000-2.bak", "# second edits\n"),
+        ]
+
+    def test_failed_write_keeps_the_old_file(
+        self, persona: MasterProfile, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Negative: if the new file can't be put in place, the old one stays whole."""
+        path = tmp_path / "profile.yaml"
+        path.write_text("# old\n", encoding="utf-8")
+
+        def fail(source: str, target: Path) -> None:
+            raise OSError("disk full")
+
+        monkeypatch.setattr(os, "replace", fail)
+        with pytest.raises(OSError, match="disk full"):
+            write_profile(path, persona)
+        assert path.read_text(encoding="utf-8") == "# old\n"
+        assert not list(tmp_path.glob("*.tmp"))
