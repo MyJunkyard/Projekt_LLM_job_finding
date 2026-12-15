@@ -48,8 +48,12 @@ def _log_plan(plan: ImportPlan) -> None:
                 len(plan.changes), len(plan.stale))
 
 
-def _import(args: argparse.Namespace, config: AppConfig, path: Path) -> int:
-    """Plan an import, show it, ask, then write it in one transaction."""
+def _import(args: argparse.Namespace, config: AppConfig, config_path: Path) -> int:
+    """Plan an import, show it, ask, then write it in one transaction.
+
+    The database checks the rows as they are written and at commit; a refusal
+    at either point rolls the whole import back.
+    """
     if not (args.yes or args.dry_run or sys.stdin.isatty()):
         logger.error("profile import asks before writing; run it in a terminal, "
                      "or pass --yes (or --dry-run to only see the changes)")
@@ -75,8 +79,8 @@ def _import(args: argparse.Namespace, config: AppConfig, path: Path) -> int:
         if not args.yes and not _confirm("Write these changes? [y/N] "):
             logger.info("Nothing written")
             return 0
-        importer.apply_import(session, plan)
         try:
+            importer.apply_import(session, plan)
             session.commit()
         except IntegrityError as e:
             logger.error("The database rejected the import: %s", str(e.orig).strip())
@@ -89,7 +93,7 @@ def _import(args: argparse.Namespace, config: AppConfig, path: Path) -> int:
     return 0
 
 
-def _export(args: argparse.Namespace, config: AppConfig, path: Path) -> int:
+def _export(args: argparse.Namespace, config: AppConfig, config_path: Path) -> int:
     """Write the live profile to a file, keeping a differing old file as .bak."""
     target = Path(args.path)
     try:

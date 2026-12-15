@@ -19,10 +19,10 @@ logger = logging.getLogger(MODULE_LOGGER_NAME)
 
 
 def _evalset_dirs(
-    selected: str | None, config: AppConfig, path: Path
+    selected: str | None, config: AppConfig, config_path: Path
 ) -> dict[str, Path | None]:
     """Map each set to check to its directory (``None``: not configured)."""
-    base = path.parent
+    base = config_path.parent
     sets = config.evalsets
     dirs: dict[str, Path | None] = {
         "synthetic": base / sets.synthetic_dir,
@@ -36,14 +36,14 @@ def _evalset_dirs(
     return dirs
 
 
-def _check(args: argparse.Namespace, config: AppConfig, path: Path) -> int:
+def _check(args: argparse.Namespace, config: AppConfig, config_path: Path) -> int:
     """Check the selected eval sets; fail if any has a problem."""
     failed = False
-    for name, directory in _evalset_dirs(args.set, config, path).items():
+    for name, directory in _evalset_dirs(args.set, config, config_path).items():
         if directory is None:
             logger.error(
                 "evalsets.real_dir is not set in %s; set it to data/evalsets/real",
-                path,
+                config_path,
             )
             failed = True
             continue

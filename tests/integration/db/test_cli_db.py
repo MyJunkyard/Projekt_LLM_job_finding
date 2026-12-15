@@ -23,6 +23,16 @@ class TestDbCommands:
         assert migrate.current_revision(fresh_db_url) == migrate.head_revision()
         assert main(["--config", config, "db", "check"]) == 0
 
+    def test_check_before_migrate_exits_1(
+        self, fresh_db_url: URL, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Negative: db check on an unmigrated database says to migrate first."""
+        config = str(write_db_config(fresh_db_url, tmp_path))
+        with caplog.at_level(logging.ERROR, logger="job_finder.cli"):
+            assert main(["--config", config, "db", "check"]) == 1
+        assert "not up to date" in caplog.text
+        assert "run `python -m job_finder db migrate` first" in caplog.text
+
     def test_wrong_password_exits_1(
         self, fresh_db_url: URL, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:

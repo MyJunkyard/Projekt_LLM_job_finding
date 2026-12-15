@@ -135,6 +135,29 @@ class TestImportSafety:
         assert "has no narrower skill" in caplog.text
         assert main(["--config", config, "profile", "export", "out.yaml"]) == 1
 
+    def test_database_rejection_while_writing_rolls_back(
+        self,
+        config: str,
+        persona_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Negative: a row the database refuses as it is written leaves nothing."""
+        real_apply = importer.apply_import
+
+        def apply_with_bad_id(session: Session, plan: Any) -> None:
+            real_apply(session, plan)
+            session.execute(insert(tables.Skill).values(
+                id="Not A Slug", position=99, name="Bad", kind="tool"))
+
+        monkeypatch.setattr(importer, "apply_import", apply_with_bad_id)
+        with caplog.at_level(logging.ERROR, logger="job_finder.cli"):
+            assert main(["--config", config, "profile", "import",
+                         str(persona_path), "--yes"]) == 1
+        assert "The database rejected the import" in caplog.text
+        assert "id_format" in caplog.text
+        assert main(["--config", config, "profile", "export", "out.yaml"]) == 1
+
     def test_retired_id_is_refused(
         self, config: str, persona_path: Path, tmp_path: Path,
         caplog: pytest.LogCaptureFixture,

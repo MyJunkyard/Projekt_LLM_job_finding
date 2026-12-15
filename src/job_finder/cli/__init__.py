@@ -8,8 +8,8 @@ One entry point for every command. Usage::
 :func:`job_finder.config.loader.resolve_config_path`), exports its absolute
 path in ``JOB_FINDER_CONFIG`` so subprocesses inherit it, loads and validates
 it, configures logging, and runs the command's handler. Errors every command
-can hit (no database password, Postgres unreachable) are reported here. The
-Makefile and CI call the same commands.
+can hit (no database password, a database error such as Postgres not
+running) are reported here. The Makefile and CI call the same commands.
 
 Commands:
 
@@ -36,22 +36,24 @@ from job_finder.common.logsetup import setup_logging
 from job_finder.common.yamlio import LOAD_ERRORS
 from job_finder.config.loader import CONFIG_ENV_VAR, load_config, resolve_config_path
 from job_finder.config.models import AppConfig
-from job_finder.db.engine import MissingPasswordError
+from job_finder.db.engine import PASSWORD_ENV_VAR, MissingPasswordError
 
 MODULE_LOGGER_NAME = "job_finder.cli"
 logger = logging.getLogger(MODULE_LOGGER_NAME)
 
-#: Signature of a command handler: parsed arguments, the loaded config and its
-#: path in, an exit code out.
+#: Signature of a command handler: parsed arguments, the loaded config and the
+#: config file's path in, an exit code out.
 CommandHandler = Callable[[argparse.Namespace, AppConfig, Path], int]
 
 #: The command groups, in the order ``--help`` lists them.
 _GROUPS = (db, evalset, profile)
 
 
-def _check_config(args: argparse.Namespace, config: AppConfig, path: Path) -> int:
+def _check_config(
+    args: argparse.Namespace, config: AppConfig, config_path: Path
+) -> int:
     """Report that the config loaded and validated."""
-    logger.info("Config valid: %s (log level %s)", path, config.logging.level)
+    logger.info("Config valid: %s (log level %s)", config_path, config.logging.level)
     return 0
 
 
@@ -89,9 +91,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     Returns:
         The process exit code: 0 on success; 1 if the config can't be loaded,
-        the database password is missing or the database is unreachable;
-        otherwise the command's own code. Argument errors exit with code 2
-        through ``SystemExit``.
+        the database password is missing or the database reports an error
+        (e.g. it isn't running); otherwise the command's own code. Argument
+        errors exit with code 2 through ``SystemExit``.
     """
     args = build_parser().parse_args(argv)
     setup_logging(None)
@@ -112,11 +114,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         logger.error("Cannot connect to the database: %s", e)
         return 1
     except OperationalError as e:
+        # Not only a refused connection: also a lost one, a timeout, a full disk.
         logger.error(
-            "Cannot connect to Postgres at %s:%d (%s); check that it runs "
-            "(`make up`) and that JOB_FINDER_DB_PASSWORD matches secrets/.env",
+            "Database error at %s:%d: %s. If Postgres isn't running, start it "
+            "with `make up`; if the password is refused, check that %s matches "
+            "secrets/.env",
             config.database.host,
             config.database.port,
-            str(e.orig).strip(),
+            str(e.orig or e).strip(),
+            PASSWORD_ENV_VAR,
         )
         return 1
