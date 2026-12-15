@@ -18,15 +18,11 @@ MODULE_LOGGER_NAME = "job_finder.cli.evalset"
 logger = logging.getLogger(MODULE_LOGGER_NAME)
 
 
-def _evalset_dirs(
-    selected: str | None, config: AppConfig, config_path: Path
-) -> dict[str, Path | None]:
+def _evalset_dirs(selected: str | None, config: AppConfig) -> dict[str, Path | None]:
     """Map each set to check to its directory (``None``: not configured)."""
-    base = config_path.parent
-    sets = config.evalsets
     dirs: dict[str, Path | None] = {
-        "synthetic": base / sets.synthetic_dir,
-        "real": None if sets.real_dir is None else base / sets.real_dir,
+        "synthetic": config.evalsets.synthetic_dir,
+        "real": config.evalsets.real_dir,
     }
     if selected is not None:
         return {selected: dirs[selected]}
@@ -39,7 +35,7 @@ def _evalset_dirs(
 def _check(args: argparse.Namespace, config: AppConfig, config_path: Path) -> int:
     """Check the selected eval sets; fail if any has a problem."""
     failed = False
-    for name, directory in _evalset_dirs(args.set, config, config_path).items():
+    for name, directory in _evalset_dirs(args.set, config).items():
         if directory is None:
             logger.error(
                 "evalsets.real_dir is not set in %s; set it to data/evalsets/real",

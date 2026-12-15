@@ -8,7 +8,8 @@ This module owns where the configuration comes from; the file is parsed by
 3. :data:`DEFAULT_CONFIG_NAME` in the current working directory.
 
 :func:`load_config` validates the file into :class:`AppConfig`, so a
-malformed config fails before any command runs. File and YAML errors
+malformed config fails before any command runs, and resolves the relative
+paths in it against the file's directory. File and YAML errors
 propagate unchanged; schema problems raise ``pydantic.ValidationError``. All
 of them are in :data:`~job_finder.common.yamlio.LOAD_ERRORS`.
 """
@@ -52,13 +53,14 @@ def resolve_config_path(explicit: str | Path | None = None) -> Path:
 def load_config(path: str | Path) -> AppConfig:
     """Load and validate a YAML config file.
 
-    An empty file is valid and yields the defaults.
+    An empty file is valid and yields the defaults. Relative paths in the
+    config are resolved against the directory of ``path``.
 
     Args:
         path: The config file.
 
     Returns:
-        The validated configuration.
+        The validated configuration, with absolute paths.
 
     Raises:
         FileNotFoundError: If ``path`` does not exist. The message says how to
@@ -77,4 +79,4 @@ def load_config(path: str | Path) -> AppConfig:
         "params.example.yaml, or pass --config PATH",
     )
     logger.debug("Loaded config from %s", config_path)
-    return config
+    return config.resolved(config_path.resolve().parent)

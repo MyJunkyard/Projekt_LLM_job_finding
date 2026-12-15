@@ -11,6 +11,9 @@
 logging:
   # DEBUG | INFO | WARNING | ERROR | CRITICAL
   level: INFO
+  # Log file, relative to the directory of this file. null: logs/job_finder.log
+  # in the source checkout.
+  file: null
 
 database:
   # The Postgres container from docker-compose.yml. Host port 5433, so it
@@ -23,7 +26,7 @@ database:
   user: job_finder
 
 evalsets:
-  # Relative paths are resolved against the directory of this file.
+  # Relative to the directory of this file, like every path here.
   # The committed fictional postings, checked in CI.
   synthetic_dir: evalsets/synthetic
   # Your real postings: local only, never committed (`make init` creates an

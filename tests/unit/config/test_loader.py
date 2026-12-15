@@ -51,8 +51,35 @@ class TestLoadConfig:
         assert load_config(path).logging.level == "DEBUG"
 
     def test_empty_file_gives_defaults(self, tmp_path: Path) -> None:
-        """Positive: an empty file yields the default config."""
-        assert load_config(_write(tmp_path / "params.yaml", "")) == AppConfig()
+        """Positive: an empty file yields the defaults, placed by the file."""
+        assert load_config(_write(tmp_path / "params.yaml", "")) == (
+            AppConfig().resolved(tmp_path.resolve())
+        )
+
+    def test_relative_paths_resolve_against_the_config_dir(
+        self, tmp_path: Path
+    ) -> None:
+        """Positive: paths are relative to the file, not to the working directory."""
+        conf = tmp_path / "conf"
+        conf.mkdir()
+        config = load_config(_write(conf / "params.yaml", (
+            "logging:\n  file: logs/app.log\n"
+            "evalsets:\n  synthetic_dir: syn\n  real_dir: ../real\n"
+        )))
+        base = conf.resolve()
+        assert config.logging.file == base / "logs" / "app.log"
+        assert config.evalsets.synthetic_dir == base / "syn"
+        assert config.evalsets.real_dir == base / ".." / "real"
+
+    def test_absolute_paths_and_null_stay(self, tmp_path: Path) -> None:
+        """Positive: absolute paths are kept; null stays null."""
+        elsewhere = (tmp_path / "elsewhere").resolve()
+        config = load_config(_write(tmp_path / "params.yaml", (
+            f"evalsets:\n  synthetic_dir: {elsewhere.as_posix()}\n  real_dir: null\n"
+        )))
+        assert config.evalsets.synthetic_dir == elsewhere
+        assert config.evalsets.real_dir is None
+        assert config.logging.file is None
 
     def test_missing_file_names_the_fix(self, tmp_path: Path) -> None:
         """Negative: a missing file raises FileNotFoundError naming make init."""

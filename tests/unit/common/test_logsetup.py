@@ -61,6 +61,33 @@ class TestSetupLogging:
         assert logsetup.DEFAULT_LOG_FILE.is_relative_to(tmp_path)
         assert "| INFO     | job_finder.some.module | hello file" in log_text
 
+    def test_writes_to_the_configured_file(self, tmp_path: Path) -> None:
+        """Positive: the config's file is used; the log_file argument wins over it."""
+        configured, explicit = tmp_path / "configured.log", tmp_path / "explicit.log"
+        setup_logging(LoggingConfig(file=configured))
+        logging.getLogger("job_finder.some.module").info("to configured")
+        remove_handlers()
+        setup_logging(LoggingConfig(file=configured), log_file=explicit)
+        logging.getLogger("job_finder.some.module").info("to explicit")
+        remove_handlers()
+        assert "to configured" in configured.read_text(encoding="utf-8")
+        assert "to explicit" in explicit.read_text(encoding="utf-8")
+        assert "to explicit" not in configured.read_text(encoding="utf-8")
+
+    def test_repeat_call_with_another_file_moves_the_file_handler(
+        self, tmp_path: Path
+    ) -> None:
+        """Positive: the old file handler is closed and replaced; still two handlers."""
+        setup_logging(None)
+        old = next(h for h in _own_handlers() if isinstance(h, logging.FileHandler))
+        setup_logging(LoggingConfig(file=tmp_path / "moved.log"))
+        handlers = _own_handlers()
+        assert len(handlers) == 2 and old not in handlers
+        assert old.stream is None  # closed
+        logging.getLogger("job_finder.some.module").info("moved")
+        remove_handlers()
+        assert "moved" in (tmp_path / "moved.log").read_text(encoding="utf-8")
+
     def test_records_still_reach_caplog(self, caplog: pytest.LogCaptureFixture) -> None:
         """Positive: propagate is left alone, so caplog sees module records."""
         setup_logging(LoggingConfig())

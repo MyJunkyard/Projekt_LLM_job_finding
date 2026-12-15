@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from job_finder.cli import build_parser, main
+from job_finder.common.logsetup import remove_handlers
 from job_finder.config.loader import CONFIG_ENV_VAR
 from tests.conftest import write_config
 
@@ -57,6 +58,14 @@ class TestMain:
         main(["--config", str(write_config(tmp_path, "logging:\n  level: WARNING\n")),
               "check-config"])
         assert logging.getLogger("job_finder").level == logging.WARNING
+
+    def test_log_file_relative_to_the_config(self, tmp_path: Path) -> None:
+        """Positive: logging.file, relative to the config's directory, gets the log."""
+        path = write_config(tmp_path / "conf", "logging:\n  file: out/app.log\n")
+        assert main(["--config", str(path), "check-config"]) == 0
+        remove_handlers()
+        log_text = (tmp_path / "conf" / "out" / "app.log").read_text(encoding="utf-8")
+        assert "Config valid" in log_text
 
     @pytest.mark.parametrize(
         ("text", "expected"),
