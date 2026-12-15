@@ -43,6 +43,7 @@ def read_file(path: Path) -> ProfileFile:
 
     Raises:
         FileNotFoundError: The file doesn't exist.
+        UnreadableFileError: It isn't UTF-8 text or can't be read.
         yaml.YAMLError: It isn't valid YAML.
         pydantic.ValidationError: Its content breaks the format or a rule.
     """

@@ -7,12 +7,22 @@ import yaml
 from pydantic import ValidationError
 
 from job_finder.common.models import FrozenModel
-from job_finder.common.yamlio import LOAD_ERRORS, dump_yaml, load_model, read_yaml
+from job_finder.common.yamlio import (
+    LOAD_ERRORS,
+    UnreadableFileError,
+    dump_yaml,
+    load_model,
+    read_yaml,
+)
 
 
 class _Point(FrozenModel):
     x: int = 0
     y: int = 0
+
+
+#: Polish text saved as cp1250, as some Windows editors do; not valid UTF-8.
+_CP1250 = "city: Wrocław\n".encode("cp1250")
 
 
 def _write(path: Path, text: str) -> Path:
@@ -38,11 +48,55 @@ class TestReadYaml:
                            match=r"test file not found at .*absent.yaml; run x"):
             read_yaml(tmp_path / "absent.yaml", what="test file", hint="run x")
 
-    def test_malformed_yaml_raises(self, tmp_path: Path) -> None:
-        """Negative: malformed YAML propagates yaml.YAMLError."""
+    @pytest.mark.parametrize("text", ["a: [unclosed\n", "? [a, b]\n: 1\n"])
+    def test_malformed_yaml_raises(self, tmp_path: Path, text: str) -> None:
+        """Negative: malformed YAML, or an unhashable key, raises yaml.YAMLError."""
         with pytest.raises(yaml.YAMLError):
-            read_yaml(_write(tmp_path / "f.yaml", "a: [unclosed\n"), what="w",
-                      hint="h")
+            read_yaml(_write(tmp_path / "f.yaml", text), what="w", hint="h")
+
+    @pytest.mark.parametrize(
+        ("text", "key", "line"),
+        [("a: 1\nb: 2\na: 3\n", "a", 3),
+         ("texts:\n  pl: {text: x}\n  en: {text: y}\n  pl: {text: z}\n", "pl", 4)],
+    )
+    def test_repeated_key_is_named_with_its_line(
+        self, tmp_path: Path, text: str, key: str, line: int
+    ) -> None:
+        """Negative: a key repeated in one mapping is refused, at any depth."""
+        with pytest.raises(yaml.YAMLError,
+                           match=rf"(?s)duplicate key '{key}'.*line {line},"):
+            read_yaml(_write(tmp_path / "f.yaml", text), what="w", hint="h")
+
+    def test_same_key_in_different_mappings_is_fine(self, tmp_path: Path) -> None:
+        """Positive: keys repeat across mappings; a merged key may be overridden."""
+        text = "a: {x: 1}\nb: {x: 2}\nbase: &base {y: 1}\nc:\n  <<: *base\n  y: 2\n"
+        assert read_yaml(_write(tmp_path / "f.yaml", text), what="w", hint="h") == {
+            "a": {"x": 1}, "b": {"x": 2}, "base": {"y": 1}, "c": {"y": 2},
+        }
+
+    def test_not_utf8_names_the_fix(self, tmp_path: Path) -> None:
+        """Negative: a file in another encoding says to save it as UTF-8."""
+        path = tmp_path / "f.yaml"
+        path.write_bytes(_CP1250)
+        with pytest.raises(
+            UnreadableFileError,
+            match=r"test file at .*f.yaml is not UTF-8.*save it as UTF-8",
+        ):
+            read_yaml(path, what="test file", hint="h")
+
+    def test_unreadable_file(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Negative: a file that can't be read raises UnreadableFileError."""
+        path = _write(tmp_path / "f.yaml", "a: 1\n")
+
+        def refuse(*args: object, **kwargs: object) -> str:
+            raise PermissionError("access denied")
+
+        monkeypatch.setattr(Path, "read_text", refuse)
+        with pytest.raises(UnreadableFileError,
+                           match="cannot read test file at .*access denied"):
+            read_yaml(path, what="test file", hint="h")
 
 
 class TestLoadModel:
@@ -61,10 +115,22 @@ class TestLoadModel:
         with pytest.raises(ValidationError):
             load_model(_write(tmp_path / "f.yaml", text), _Point, what="w", hint="h")
 
-    def test_load_errors_cover_every_failure(self) -> None:
-        """Positive: callers can catch every load failure with LOAD_ERRORS."""
-        assert set(LOAD_ERRORS) == {FileNotFoundError, yaml.YAMLError,
-                                    ValidationError}
+    @pytest.mark.parametrize(
+        "content",
+        [None, b"x: [unclosed\n", b"- a list\n", b"x: nope\n", _CP1250,
+         b"x: 1\nx: 2\n"],
+        ids=["missing", "malformed", "not-a-mapping", "invalid", "not-utf8",
+             "repeated-key"],
+    )
+    def test_load_errors_catch_every_failure(
+        self, tmp_path: Path, content: bytes | None
+    ) -> None:
+        """Negative: every way a file can be unusable raises one of LOAD_ERRORS."""
+        path = tmp_path / "f.yaml"
+        if content is not None:
+            path.write_bytes(content)
+        with pytest.raises(LOAD_ERRORS):
+            load_model(path, _Point, what="w", hint="h")
 
 
 class TestDumpYaml:

@@ -205,6 +205,7 @@ def load_manifest(directory: Path) -> Manifest:
     Raises:
         FileNotFoundError: The manifest doesn't exist; the message says how to
             create one.
+        UnreadableFileError: The file isn't UTF-8 text or can't be read.
         yaml.YAMLError: The file isn't valid YAML.
         pydantic.ValidationError: The content doesn't match the format.
     """

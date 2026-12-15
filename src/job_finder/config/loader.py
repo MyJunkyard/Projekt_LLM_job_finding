@@ -8,9 +8,9 @@ This module owns where the configuration comes from; the file is parsed by
 3. :data:`DEFAULT_CONFIG_NAME` in the current working directory.
 
 :func:`load_config` validates the file into :class:`AppConfig`, so a
-malformed config fails before any command runs. ``FileNotFoundError`` and
-``yaml.YAMLError`` propagate unchanged; schema problems raise
-``pydantic.ValidationError``.
+malformed config fails before any command runs. File and YAML errors
+propagate unchanged; schema problems raise ``pydantic.ValidationError``. All
+of them are in :data:`~job_finder.common.yamlio.LOAD_ERRORS`.
 """
 
 import logging
@@ -63,6 +63,7 @@ def load_config(path: str | Path) -> AppConfig:
     Raises:
         FileNotFoundError: If ``path`` does not exist. The message says how to
             create the local config.
+        UnreadableFileError: If the file isn't UTF-8 text or can't be read.
         yaml.YAMLError: If the file is not valid YAML.
         pydantic.ValidationError: If the content does not match
             :class:`AppConfig`.

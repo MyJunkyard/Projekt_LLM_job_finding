@@ -115,6 +115,7 @@ def check_evalset(directory: Path, *, expect_synthetic: bool) -> EvalsetReport:
 
     Raises:
         FileNotFoundError: The manifest doesn't exist.
+        UnreadableFileError: The manifest isn't UTF-8 text or can't be read.
         yaml.YAMLError: The manifest isn't valid YAML.
         pydantic.ValidationError: The manifest doesn't match the format.
     """

@@ -30,19 +30,21 @@ class TestProfileCommandsWithoutDatabase:
 
     @pytest.mark.parametrize(
         ("content", "message"),
-        [(None, "profile file not found"), ("version: 1\n", "basics")],
+        [(None, "profile file not found"), (b"version: 1\n", "basics"),
+         ("version: 1\nbasics: {location: Wrocław}\n".encode("cp1250"),
+          "save it as UTF-8")],
     )
     def test_unreadable_file_exits_1(
         self,
         tmp_path: Path,
         caplog: pytest.LogCaptureFixture,
-        content: str | None,
+        content: bytes | None,
         message: str,
     ) -> None:
-        """Negative: a missing or invalid file fails before any database work."""
+        """Negative: a missing, invalid or non-UTF-8 file fails before database work."""
         profile = tmp_path / "p.yaml"
         if content is not None:
-            profile.write_text(content, encoding="utf-8")
+            profile.write_bytes(content)
         with caplog.at_level(logging.ERROR, logger="job_finder.cli"):
             assert main(["--config", str(write_config(tmp_path)), "profile", "import",
                          str(profile), "--yes"]) == 1

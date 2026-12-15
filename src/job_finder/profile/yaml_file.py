@@ -63,6 +63,7 @@ def load_profile(path: Path, ids: IdAllocator | None = None) -> MasterProfile:
 
     Raises:
         FileNotFoundError: The file doesn't exist.
+        UnreadableFileError: It isn't UTF-8 text or can't be read.
         yaml.YAMLError: It isn't valid YAML.
         pydantic.ValidationError: Its content breaks the format or a rule.
     """
@@ -75,6 +76,7 @@ def read_file(path: Path) -> Any:
     Raises:
         FileNotFoundError: The file doesn't exist; the message says how to
             get one.
+        UnreadableFileError: It isn't UTF-8 text or can't be read.
         yaml.YAMLError: It isn't valid YAML.
     """
     return read_yaml(path, what="profile file", hint=_MISSING_HINT)
