@@ -30,6 +30,18 @@ def _role(data: dict[str, Any], role_id: str) -> dict[str, Any]:
     return next(role for role in data["roles"] if role["id"] == role_id)
 
 
+def _skill(data: dict[str, Any], skill_id: str) -> dict[str, Any]:
+    return next(skill for skill in data["skills"] if skill["id"] == skill_id)
+
+
+def _edge_under_gitlab_ci(data: dict[str, Any]) -> None:
+    """List the github-actions/gitlab-ci edge under its larger skill ID."""
+    source = _skill(data, "github-actions")
+    edge = next(e for e in source["relations"] if e["skill"] == "gitlab-ci")
+    source["relations"].remove(edge)
+    _skill(data, "gitlab-ci")["relations"].append(edge | {"skill": "github-actions"})
+
+
 def _without_i011_and_mentoring(data: dict[str, Any]) -> None:
     role = _role(data, "r03")
     role["items"] = [item for item in role["items"] if item["id"] != "i011"]
@@ -64,6 +76,13 @@ class TestPlan:
     def test_reimport_changes_nothing(self, stored: MasterProfile) -> None:
         """Positive: importing what is stored plans no change."""
         assert plan_import(stored, stored, KnownIds()).changes == ()
+
+    def test_symmetric_edge_under_either_skill_changes_nothing(
+        self, stored: MasterProfile
+    ) -> None:
+        """Positive: listing an alternative edge under its other skill is no change."""
+        assert plan_import(stored, _edit(stored, _edge_under_gitlab_ci),
+                           KnownIds()).changes == ()
 
     def test_changed_english_text_makes_translations_stale(
         self, stored: MasterProfile

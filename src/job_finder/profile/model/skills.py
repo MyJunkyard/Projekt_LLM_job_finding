@@ -6,10 +6,12 @@ evidence. A skill has labels (aliases and translations that recognise it in
 posting text), refs to the same entry in outside vocabularies, and typed
 relations to other skills. :class:`SkillVocabulary` is the whole set and owns
 the rules that span skills: known targets, no duplicate edges, every concept
-has a narrower skill, no cycles of ``broader``.
+has a narrower skill, no cycles of ``broader``. It also keeps each symmetric
+edge in one place, under the skill whose ID sorts first, so a vocabulary has
+one form however its edges were listed.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from enum import StrEnum
 from typing import Any, Self
 
@@ -107,7 +109,11 @@ class Ref(FrozenModel):
 
 
 class Relation(FrozenModel):
-    """A typed edge from the skill that lists it to ``skill``."""
+    """A typed edge from the skill that lists it to ``skill``.
+
+    In a :class:`SkillVocabulary`, a symmetric edge is listed under the skill
+    whose ID sorts first (see :meth:`stored_ends`).
+    """
 
     type: RelationType
     skill: SkillId
@@ -119,6 +125,12 @@ class Relation(FrozenModel):
         """Return the edge's ends as stored: a symmetric pair smaller ID first."""
         ends = (from_skill, self.skill)
         return (min(ends), max(ends)) if self.type.symmetric else ends
+
+
+def _by_type(relations: Iterable[Relation]) -> tuple[Relation, ...]:
+    """Order relations by type (broader, related, alternative), stably."""
+    order = list(RelationType)
+    return tuple(sorted(relations, key=lambda edge: order.index(edge.type)))
 
 
 class Skill(FrozenModel):
@@ -151,8 +163,7 @@ class Skill(FrozenModel):
     def _relations_by_type(
         cls, relations: tuple[Relation, ...]
     ) -> tuple[Relation, ...]:
-        order = list(RelationType)
-        return tuple(sorted(relations, key=lambda edge: order.index(edge.type)))
+        return _by_type(relations)
 
     @model_validator(mode="after")
     def _no_self_edge(self) -> Self:
@@ -171,7 +182,13 @@ class Skill(FrozenModel):
 
 
 class SkillVocabulary(RootModel[tuple[Skill, ...]]):
-    """Every skill of the profile, in authoring order."""
+    """Every skill of the profile, in authoring order.
+
+    A symmetric edge (``related``, ``alternative``) may be listed under
+    either of its skills; validation moves it under the skill whose ID sorts
+    first, after that skill's own edges of the same type. So two vocabularies
+    that differ only in where such an edge was listed are equal.
+    """
 
     model_config = ConfigDict(frozen=True)
 
@@ -180,6 +197,35 @@ class SkillVocabulary(RootModel[tuple[Skill, ...]]):
     def model_post_init(self, context: Any, /) -> None:
         """Index the skills by ID."""
         self._by_id = {skill.id: skill for skill in self.root}
+
+    @field_validator("root")
+    @classmethod
+    def _symmetric_edges_under_first_id(
+        cls, skills: tuple[Skill, ...]
+    ) -> tuple[Skill, ...]:
+        ids = {skill.id for skill in skills}
+        if len(ids) != len(skills):
+            return skills  # the duplicate ID is reported by _graph_rules
+        own: dict[str, list[Relation]] = {skill.id: [] for skill in skills}
+        incoming: dict[str, list[Relation]] = {skill.id: [] for skill in skills}
+        for skill in skills:
+            for edge in skill.relations:
+                first, _ = edge.stored_ends(skill.id)
+                # An unknown target stays put, so _graph_rules reports it.
+                if first == skill.id or first not in ids:
+                    own[skill.id].append(edge)
+                else:
+                    incoming[first].append(
+                        edge.model_copy(update={"skill": skill.id})
+                    )
+        if not any(incoming.values()):
+            return skills
+        return tuple(
+            skill.model_copy(update={
+                "relations": _by_type([*own[skill.id], *incoming[skill.id]])
+            })
+            for skill in skills
+        )
 
     @model_validator(mode="after")
     def _graph_rules(self) -> Self:

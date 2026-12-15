@@ -5,7 +5,7 @@ from datetime import date
 from typing import Any
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from job_finder.profile import repository, tables
@@ -92,6 +92,25 @@ class TestStoredForm:
             tables.SkillRelation.to_skill == "gitlab-ci",
         )).one()
         assert edge.from_skill == "github-actions"
+
+    def test_edge_listed_under_the_larger_id_round_trips(
+        self, seeded: Session, stored: MasterProfile
+    ) -> None:
+        """Positive: an edge listed under gitlab-ci is one row and reads back equal."""
+
+        def under_gitlab_ci(data: dict[str, Any]) -> None:
+            skills = {skill["id"]: skill for skill in data["skills"]}
+            source = skills["github-actions"]["relations"]
+            edge = next(e for e in source if e["skill"] == "gitlab-ci")
+            source.remove(edge)
+            skills["gitlab-ci"]["relations"].append(edge | {"skill": "github-actions"})
+
+        edited = _edit(stored, under_gitlab_ci)
+        repository.write_profile(seeded, edited)
+        assert repository.read_profile(seeded) == edited == stored
+        assert seeded.scalar(select(func.count()).select_from(tables.SkillRelation)
+                             .where(tables.SkillRelation.type == "alternative",
+                                    tables.SkillRelation.to_skill == "gitlab-ci")) == 1
 
 
 class TestRetirement:

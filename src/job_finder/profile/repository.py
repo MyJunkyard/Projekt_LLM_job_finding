@@ -379,7 +379,7 @@ def _write_owned(session: Session, rows: _StoredRows, profile: MasterProfile) ->
     for _, item in profile.all_items():
         _write_item_parts(rows.items[item.id], item)
     for skill in profile.skills:
-        _write_skill_parts(rows.skills, skill)
+        _write_skill_parts(rows.skills[skill.id], skill)
     session.add_all(
         tables.SpokenLanguage(position=position,
                               **_columns(tables.SpokenLanguage, language))
@@ -396,8 +396,9 @@ def _write_item_parts(row: tables.Item, item: Item) -> None:
     ]
 
 
-def _write_skill_parts(rows: dict[str, tables.Skill], skill: Skill) -> None:
-    row = rows[skill.id]
+def _write_skill_parts(row: tables.Skill, skill: Skill) -> None:
+    # The model keeps a symmetric edge under the skill whose ID sorts first,
+    # which is the stored order, so every edge belongs to its own skill.
     row.labels = [
         tables.SkillLabel(lang=lang, position=position,
                           **_columns(tables.SkillLabel, label))
@@ -408,10 +409,8 @@ def _write_skill_parts(rows: dict[str, tables.Skill], skill: Skill) -> None:
         tables.SkillRef(source=source, **_columns(tables.SkillRef, ref))
         for source, ref in skill.refs.items()
     ]
-    for position, relation in enumerate(skill.relations):
-        # A symmetric edge is stored once, under the smaller skill ID.
-        from_skill, to_skill = relation.stored_ends(skill.id)
-        rows[from_skill].relations.append(tables.SkillRelation(
-            to_skill=to_skill, position=position,
-            **_columns(tables.SkillRelation, relation),
-        ))
+    row.relations = [
+        tables.SkillRelation(to_skill=relation.skill, position=position,
+                             **_columns(tables.SkillRelation, relation))
+        for position, relation in enumerate(skill.relations)
+    ]

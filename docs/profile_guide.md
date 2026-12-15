@@ -125,8 +125,8 @@ skills:
 - **Relations:** `broader` points to a group the skill belongs to;
   `alternative` means either would do the job (`django` / `fastapi`);
   `related` means often used together. `alternative` and `related` have no
-  direction: write each pair once. Export lists it under the skill whose id
-  sorts first.
+  direction: write each pair once, under either skill. The profile keeps it
+  under the skill whose id sorts first, and export writes it there.
 - **Shorthands:** a label, relation or ref written as a plain string is
   yours. The long form records where it came from, e.g.
   `{label: Statistik, source: wikidata}` or

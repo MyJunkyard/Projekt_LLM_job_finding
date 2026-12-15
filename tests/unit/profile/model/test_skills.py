@@ -115,6 +115,8 @@ class TestSkillVocabulary:
             ([_skill("docker"), _skill("docker")], "duplicate skill id 'docker'"),
             ([_skill("docker", relations=[_edge("related", "kubernetes")])],
              "'kubernetes' is not in `skills`"),
+            ([_skill("zeta", relations=[_edge("related", "alpha")])],
+             "'alpha' is not in `skills`"),
             ([_skill("a", relations=[_edge("alternative", "b")]),
               _skill("b", relations=[_edge("alternative", "a")])],
              "alternative relation between a and b is listed twice"),
@@ -128,6 +130,29 @@ class TestSkillVocabulary:
         """Negative: each broken rule fails with a readable message."""
         with pytest.raises(ValidationError, match=message):
             _vocabulary(*skills)
+
+    def test_symmetric_edge_moves_under_the_first_id(self) -> None:
+        """Positive: an edge listed under the larger ID ends up under the smaller."""
+        vocabulary = _vocabulary(
+            _skill("alpha", relations=[_edge("alternative", "beta")]),
+            _skill("zeta", relations=[_edge("related", "alpha"),
+                                      _edge("broader", "alpha"),
+                                      _edge("alternative", "alpha", weight=0.5)]),
+            _skill("beta"),
+        )
+        alpha, zeta = vocabulary.get("alpha"), vocabulary.get("zeta")
+        assert alpha is not None and zeta is not None
+        assert [(e.type, e.skill, e.weight) for e in alpha.relations] == [
+            ("related", "zeta", None), ("alternative", "beta", None),
+            ("alternative", "zeta", 0.5),
+        ]
+        assert [(e.type, e.skill) for e in zeta.relations] == [("broader", "alpha")]
+
+    def test_edges_already_under_the_first_id_are_kept_as_is(self) -> None:
+        """Positive: a vocabulary already in stored form comes out unchanged."""
+        skills = [_skill("alpha", relations=[_edge("related", "zeta")]), _skill("zeta")]
+        vocabulary = _vocabulary(*skills)
+        assert vocabulary.model_dump(mode="json", exclude_defaults=True) == skills
 
     def test_directed_edges_both_ways_are_not_duplicates(self) -> None:
         """Positive: a broader edge and a related edge on one pair are both kept."""
