@@ -1,4 +1,4 @@
-"""Unit tests for cli/evalset.py — which eval sets are checked, exit codes."""
+"""Unit tests for cli/evalset.py — which sets are checked, the report, exit codes."""
 
 import logging
 from pathlib import Path
@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from job_finder.cli import main
+from job_finder.evalset.manifest import CHECKLIST_TAGS, load_manifest
 from tests.conftest import EvalsetWriter, write_config
 
 _BOTH_SETS = "evalsets:\n  synthetic_dir: syn\n  real_dir: real\n"
@@ -79,3 +80,38 @@ class TestEvalsetCheck:
         (directory / "raw" / "pl-001.txt").unlink()
         path = write_config(tmp_path, _SYNTHETIC_ONLY)
         assert main(["--config", str(path), "evalset", "check"]) == 1
+
+
+class TestReportLog:
+    """Pins the logged summary of a checked set."""
+
+    def test_logs_summary_and_problems(
+        self, tmp_path: Path, write_evalset: EvalsetWriter,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Negative: problems are logged at ERROR after the INFO summary."""
+        directory = write_evalset(directory=tmp_path / "syn")
+        (directory / "raw" / "pl-001.txt").unlink()
+        path = write_config(tmp_path, _SYNTHETIC_ONLY)
+        with caplog.at_level(logging.INFO, logger="job_finder.cli"):
+            assert main(["--config", str(path), "evalset", "check"]) == 1
+        messages = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
+        errors = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
+        assert "Eval set 'test'" in messages[0]
+        assert "pl: 1 dev + 0 held-out (target: 1, 0 of them held-out)" in caplog.text
+        assert (f"content hash: {load_manifest(directory).content_hash()}"
+                in caplog.text)
+        assert errors[-1] == "Eval set 'test' has 1 problem(s)"
+
+    def test_full_coverage_logs_no_checklist_line(
+        self, tmp_path: Path, write_evalset: EvalsetWriter,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Positive: a set carrying every checklist tag logs no gap and no error."""
+        write_evalset([{"id": "pl-001", "tags": list(CHECKLIST_TAGS)}],
+                      directory=tmp_path / "syn")
+        path = write_config(tmp_path, _SYNTHETIC_ONLY)
+        with caplog.at_level(logging.INFO, logger="job_finder.cli"):
+            assert main(["--config", str(path), "evalset", "check"]) == 0
+        assert "not covered" not in caplog.text
+        assert not [r for r in caplog.records if r.levelno >= logging.ERROR]

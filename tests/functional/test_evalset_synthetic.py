@@ -6,6 +6,7 @@ from pathlib import Path
 from job_finder.cli import main
 from job_finder.common.types import Lang
 from job_finder.evalset.check import check_evalset
+from job_finder.evalset.manifest import EvalsetKind
 
 
 def _synthetic_dir(repo_root: Path) -> Path:
@@ -27,7 +28,7 @@ class TestSyntheticEvalset:
 
     def test_complete_and_covers_checklist(self, repo_root: Path) -> None:
         """Positive: every language and checklist tag, and a variant pair, appear."""
-        report = check_evalset(_synthetic_dir(repo_root), expect_synthetic=True)
+        report = check_evalset(_synthetic_dir(repo_root), EvalsetKind.SYNTHETIC)
         assert report.ok, report.problems
         assert report.manifest.complete
         assert report.missing_checklist_tags() == ()
@@ -42,5 +43,5 @@ class TestSyntheticEvalset:
         shutil.copytree(_synthetic_dir(repo_root), copy)
         raw = copy / "raw" / "pl-001.txt"
         raw.write_bytes(raw.read_bytes() + b" ")
-        report = check_evalset(copy, expect_synthetic=True)
+        report = check_evalset(copy, EvalsetKind.SYNTHETIC)
         assert [p.split(":")[0] for p in report.problems] == ["pl-001"]

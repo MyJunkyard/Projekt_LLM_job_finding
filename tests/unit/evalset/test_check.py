@@ -1,12 +1,10 @@
 """Unit tests for evalset/check.py — file checks, targets and the report."""
 
-import logging
-
 import pytest
 
 from job_finder.common.hashing import file_sha256
-from job_finder.evalset.check import check_evalset, log_report
-from job_finder.evalset.manifest import CHECKLIST_TAGS
+from job_finder.evalset.check import check_evalset
+from job_finder.evalset.manifest import CHECKLIST_TAGS, EvalsetKind
 from tests.conftest import EvalsetWriter
 
 _COMPLETE = {
@@ -20,7 +18,7 @@ class TestCheckEvalset:
 
     def test_valid_set_passes(self, write_evalset: EvalsetWriter) -> None:
         """Positive: a consistent set has no problems and counts its postings."""
-        report = check_evalset(write_evalset(), expect_synthetic=True)
+        report = check_evalset(write_evalset(), EvalsetKind.SYNTHETIC)
         assert report.ok
         assert report.counts() == {("pl", "dev"): 1, ("en", "dev"): 1, ("de", "dev"): 1}
 
@@ -34,13 +32,13 @@ class TestCheckEvalset:
             for n in (1, 2)
         ]
         assert check_evalset(write_evalset(postings, **_COMPLETE),
-                             expect_synthetic=True).ok
+                             EvalsetKind.SYNTHETIC).ok
 
     def test_dotfiles_in_raw_are_ignored(self, write_evalset: EvalsetWriter) -> None:
         """Positive: .gitkeep and similar files are not unlisted postings."""
         directory = write_evalset()
         (directory / "raw" / ".gitkeep").write_text("", encoding="utf-8")
-        assert check_evalset(directory, expect_synthetic=True).ok
+        assert check_evalset(directory, EvalsetKind.SYNTHETIC).ok
 
     def test_empty_set_without_raw_dir_passes(
         self, write_evalset: EvalsetWriter
@@ -48,7 +46,7 @@ class TestCheckEvalset:
         """Positive: an empty, incomplete set needs no raw/ directory."""
         directory = write_evalset([])
         (directory / "raw").rmdir()
-        assert check_evalset(directory, expect_synthetic=True).ok
+        assert check_evalset(directory, EvalsetKind.SYNTHETIC).ok
 
     def test_file_problems_are_all_reported(
         self, write_evalset: EvalsetWriter
@@ -58,7 +56,7 @@ class TestCheckEvalset:
         (directory / "raw" / "pl-001.txt").unlink()
         (directory / "raw" / "en-001.txt").write_bytes(b"edited\n")
         (directory / "raw" / "de-099.txt").write_bytes(b"stray\n")
-        problems = check_evalset(directory, expect_synthetic=True).problems
+        problems = check_evalset(directory, EvalsetKind.SYNTHETIC).problems
         assert len(problems) == 3
         assert "pl-001: raw file raw/pl-001.txt not found" in problems
         assert any(
@@ -69,29 +67,25 @@ class TestCheckEvalset:
         assert "raw/de-099.txt is not listed in the manifest" in problems
 
     @pytest.mark.parametrize(
-        ("synthetic", "expect_synthetic", "configured_as"),
-        [(True, False, "real"), (False, True, "synthetic")],
+        ("synthetic", "kind"),
+        [(True, EvalsetKind.REAL), (False, EvalsetKind.SYNTHETIC)],
     )
     def test_synthetic_flag_mismatch(
-        self,
-        write_evalset: EvalsetWriter,
-        synthetic: bool,
-        expect_synthetic: bool,
-        configured_as: str,
+        self, write_evalset: EvalsetWriter, synthetic: bool, kind: EvalsetKind
     ) -> None:
         """Negative: a set configured as the other kind is rejected."""
         directory = write_evalset(synthetic=synthetic)
-        problems = check_evalset(directory, expect_synthetic=expect_synthetic).problems
+        problems = check_evalset(directory, kind).problems
         assert problems == (
             f"manifest says synthetic: {str(synthetic).lower()}, but it is "
-            f"configured as the {configured_as} set",
+            f"configured as the {kind} set",
         )
 
     def test_complete_set_below_targets(self, write_evalset: EvalsetWriter) -> None:
         """Negative: a complete set short of postings or held-out ones fails."""
         postings = ["pl-001", "pl-002", "en-001", {"id": "de-001", "split": "heldout"}]
         problems = check_evalset(write_evalset(postings, **_COMPLETE),
-                                 expect_synthetic=True).problems
+                                 EvalsetKind.SYNTHETIC).problems
         assert problems == (
             "en: 1 postings, a complete set needs 2",
             "en: 0 held-out postings, a complete set needs 1",
@@ -103,40 +97,16 @@ class TestCheckEvalset:
         """Positive: while collecting, targets are progress, not problems."""
         directory = write_evalset(["pl-001"], targets={"per_language": 10,
                                                        "heldout_per_language": 3})
-        assert check_evalset(directory, expect_synthetic=True).ok
+        assert check_evalset(directory, EvalsetKind.SYNTHETIC).ok
 
 
 class TestReport:
-    """Pins the checklist coverage and the logged summary."""
+    """Pins the checklist coverage."""
 
     def test_missing_checklist_tags(self, write_evalset: EvalsetWriter) -> None:
         """Positive: covered tags are left out, in checklist order."""
         directory = write_evalset([{"id": "pl-001", "tags": ["mode-onsite", "x"]}])
-        missing = check_evalset(directory, expect_synthetic=True)\
+        missing = check_evalset(directory, EvalsetKind.SYNTHETIC)\
             .missing_checklist_tags()
         assert missing == CHECKLIST_TAGS[1:]
 
-    def test_logs_summary_and_problems(
-        self, write_evalset: EvalsetWriter, caplog: pytest.LogCaptureFixture
-    ) -> None:
-        """Negative: problems are logged at ERROR after the INFO summary."""
-        directory = write_evalset()
-        (directory / "raw" / "pl-001.txt").unlink()
-        report = check_evalset(directory, expect_synthetic=True)
-        with caplog.at_level(logging.INFO, logger="job_finder.evalset"):
-            log_report(report)
-        errors = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
-        assert "Eval set 'test'" in caplog.records[0].getMessage()
-        assert "pl: 1 dev + 0 held-out (target: 1, 0 of them held-out)" in caplog.text
-        assert f"content hash: {report.manifest.content_hash()}" in caplog.text
-        assert errors[-1] == "Eval set 'test' has 1 problem(s)"
-
-    def test_full_coverage_logs_no_checklist_line(
-        self, write_evalset: EvalsetWriter, caplog: pytest.LogCaptureFixture
-    ) -> None:
-        """Positive: a set carrying every checklist tag logs no gap and no error."""
-        directory = write_evalset([{"id": "pl-001", "tags": list(CHECKLIST_TAGS)}])
-        with caplog.at_level(logging.INFO, logger="job_finder.evalset"):
-            log_report(check_evalset(directory, expect_synthetic=True))
-        assert "not covered" not in caplog.text
-        assert not [r for r in caplog.records if r.levelno >= logging.ERROR]

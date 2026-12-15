@@ -1,13 +1,12 @@
-"""job_finder/evalset/check.py — Check an eval set against its manifest and report it.
+"""job_finder/evalset/check.py — Check an eval set against its manifest.
 
 :func:`check_evalset` loads the manifest (format rules are in
 :mod:`job_finder.evalset.manifest`), then checks the raw files: each listed
 file exists and matches its sha256, and ``raw/`` holds no unlisted files. A set
 marked ``complete`` must also meet its targets. All problems are collected, so
-one run shows everything to fix. :func:`log_report` logs the counts per
-language and split, the checklist tags not covered yet, and the set's
-:meth:`~job_finder.evalset.manifest.Manifest.content_hash`, which eval runs
-record as the eval-set version.
+one run shows everything to fix. The :class:`EvalsetReport` also gives the
+counts per language and split and the checklist tags not covered yet; the CLI
+logs them.
 """
 
 import logging
@@ -20,6 +19,7 @@ from job_finder.common.types import Lang
 from job_finder.evalset.manifest import (
     CHECKLIST_TAGS,
     RAW_DIR,
+    EvalsetKind,
     Manifest,
     Split,
     load_manifest,
@@ -101,14 +101,14 @@ def _target_problems(manifest: Manifest) -> list[str]:
     return problems
 
 
-def check_evalset(directory: Path, *, expect_synthetic: bool) -> EvalsetReport:
+def check_evalset(directory: Path, kind: EvalsetKind) -> EvalsetReport:
     """Check an eval set's manifest and raw files.
 
     Args:
         directory: The eval-set directory.
-        expect_synthetic: True for the synthetic set, False for the real one.
-            A manifest whose ``synthetic`` flag disagrees is a problem, so
-            the two sets can't be swapped by a config mistake.
+        kind: Which set the directory is configured as. A manifest whose
+            ``synthetic`` flag disagrees is a problem, so the two sets can't
+            be swapped by a config mistake.
 
     Returns:
         The report; ``report.ok`` is False if anything is wrong.
@@ -121,46 +121,15 @@ def check_evalset(directory: Path, *, expect_synthetic: bool) -> EvalsetReport:
     """
     manifest = load_manifest(directory)
     problems = []
-    if manifest.synthetic != expect_synthetic:
-        expected = "synthetic" if expect_synthetic else "real"
+    if manifest.synthetic != kind.is_synthetic:
         problems.append(
             f"manifest says synthetic: {str(manifest.synthetic).lower()}, but "
-            f"it is configured as the {expected} set"
+            f"it is configured as the {kind} set"
         )
     problems += _file_problems(directory, manifest)
     if manifest.complete:
         problems += _target_problems(manifest)
+    logger.debug("Checked the %s eval set at %s: %d problem(s)", kind, directory,
+                 len(problems))
     return EvalsetReport(directory, manifest, tuple(problems))
 
-
-def log_report(report: EvalsetReport) -> None:
-    """Log a report: the summary at INFO, the problems at ERROR."""
-    manifest = report.manifest
-    counts = report.counts()
-    logger.info(
-        "Eval set %r at %s: %d postings, %s",
-        manifest.name,
-        report.directory,
-        len(manifest.postings),
-        "complete" if manifest.complete else "collection in progress",
-    )
-    for language in Lang:
-        dev = counts.get((language, Split.DEV), 0)
-        heldout = counts.get((language, Split.HELDOUT), 0)
-        logger.info(
-            "  %s: %d dev + %d held-out (target: %d, %d of them held-out)",
-            language,
-            dev,
-            heldout,
-            manifest.targets.per_language,
-            manifest.targets.heldout_per_language,
-        )
-    missing = report.missing_checklist_tags()
-    if missing:
-        logger.info("  checklist tags not covered yet: %s", ", ".join(missing))
-    logger.info("  content hash: %s", manifest.content_hash())
-    for problem in report.problems:
-        logger.error("  %s", problem)
-    if report.problems:
-        logger.error("Eval set %r has %d problem(s)", manifest.name,
-                     len(report.problems))

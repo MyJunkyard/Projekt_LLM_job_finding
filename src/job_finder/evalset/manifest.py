@@ -10,7 +10,8 @@ in ``raw/``::
 
 The manifest lists every posting with its language, source, split and the
 sha256 of its raw file. The committed synthetic set and the local real set use
-the same format. The models here check everything that can be checked without
+the same format; :class:`EvalsetKind` names the two. The models here check
+everything that can be checked without
 reading the raw files: id format, unique ids, variant pairs, and that synthetic
 and real postings don't mix. :mod:`job_finder.evalset.check` checks the files.
 :meth:`Manifest.content_hash` is the set's version.
@@ -24,8 +25,8 @@ from typing import Annotated, Literal, Self
 from pydantic import Field, StringConstraints, model_validator
 
 from job_finder.common.hashing import model_hash
-from job_finder.common.models import FrozenModel
-from job_finder.common.types import Lang, Sha256, Slug
+from job_finder.common.models import FrozenModel, check_unique
+from job_finder.common.types import Lang, NonEmpty, Sha256, Slug
 from job_finder.common.yamlio import load_model
 
 #: File name of the manifest inside an eval-set directory.
@@ -36,6 +37,20 @@ RAW_DIR = "raw"
 RAW_SUFFIXES = (".html", ".txt")
 #: ``source`` value of every posting in a synthetic set, and only there.
 SYNTHETIC_SOURCE = "synthetic"
+
+
+class EvalsetKind(StrEnum):
+    """Which of the two eval sets a directory is configured as."""
+
+    #: The committed fictional postings, checked in CI.
+    SYNTHETIC = "synthetic"
+    #: The user's real postings, kept local.
+    REAL = "real"
+
+    @property
+    def is_synthetic(self) -> bool:
+        """True for the set whose manifest must say ``synthetic: true``."""
+        return self is EvalsetKind.SYNTHETIC
 
 
 class Split(StrEnum):
@@ -92,7 +107,7 @@ class PostingEntry(FrozenModel):
     #: The posting's main language, set by a human.
     language: Lang
     #: Where it came from, e.g. ``greenhouse``, ``pracuj.pl``, ``synthetic``.
-    source: str = Field(min_length=1)
+    source: NonEmpty
     url: str | None = None
     captured_at: date
     #: Path relative to the set directory: ``raw/<id>.html`` or ``raw/<id>.txt``.
@@ -117,8 +132,7 @@ class PostingEntry(FrozenModel):
                 f"raw_file {self.raw_file!r} must be {RAW_DIR}/{self.id} with "
                 f"one of {', '.join(RAW_SUFFIXES)}"
             )
-        if len(set(self.tags)) != len(self.tags):
-            raise ValueError(f"{self.id}: duplicate tags")
+        check_unique(self.tags, "tag")
         if self.variant_of == self.id:
             raise ValueError(f"{self.id}: variant_of points at itself")
         return self
@@ -129,7 +143,7 @@ class Manifest(FrozenModel):
 
     #: Manifest format version.
     version: Literal[1]
-    name: str = Field(min_length=1)
+    name: NonEmpty
     #: True for fictional postings. Synthetic and real postings never mix.
     synthetic: bool
     #: Set when collection is finished; then ``targets`` must be met.
@@ -139,11 +153,8 @@ class Manifest(FrozenModel):
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
-        by_id: dict[str, PostingEntry] = {}
-        for posting in self.postings:
-            if posting.id in by_id:
-                raise ValueError(f"duplicate posting id {posting.id}")
-            by_id[posting.id] = posting
+        check_unique((posting.id for posting in self.postings), "posting id")
+        by_id = {posting.id: posting for posting in self.postings}
         for posting in self.postings:
             _check_source(posting, synthetic=self.synthetic)
             if posting.variant_of is not None:

@@ -9,6 +9,7 @@ import yaml
 from pydantic import ValidationError
 
 from job_finder.evalset.manifest import (
+    EvalsetKind,
     Manifest,
     PostingEntry,
     Targets,
@@ -41,6 +42,14 @@ def _manifest(*postings: dict[str, Any], **fields: Any) -> dict[str, Any]:
     } | fields
 
 
+class TestEvalsetKind:
+    """Pins the rule carried by the kind."""
+
+    def test_only_the_synthetic_set_is_synthetic(self) -> None:
+        """Positive: is_synthetic is true for exactly one kind."""
+        assert [k for k in EvalsetKind if k.is_synthetic] == [EvalsetKind.SYNTHETIC]
+
+
 class TestPostingEntry:
     """Pins the per-posting rules: id, raw file path, tags, variant."""
 
@@ -67,7 +76,8 @@ class TestPostingEntry:
             ({"sha256": "ABC"}, "sha256"),
             ({"split": "train"}, "split"),
             ({"tags": ["Mode Hybrid"]}, "tags"),
-            ({"tags": ["a", "a"]}, "duplicate tags"),
+            ({"tags": ["a", "a"]}, "duplicate tag 'a'"),
+            ({"source": ""}, "source"),
             ({"variant_of": "pl-001"}, "points at itself"),
             ({"salary": 1}, "salary"),
         ],
@@ -110,7 +120,7 @@ class TestManifest:
     @pytest.mark.parametrize(
         ("postings", "fields", "match"),
         [
-            ([_entry(), _entry()], {}, "duplicate posting id pl-001"),
+            ([_entry(), _entry()], {}, "duplicate posting id 'pl-001'"),
             ([_entry(variant_of="en-001")], {}, "en-001 not found"),
             ([_entry(), _entry("pl-002", variant_of="pl-001")], {}, "same language"),
             (
