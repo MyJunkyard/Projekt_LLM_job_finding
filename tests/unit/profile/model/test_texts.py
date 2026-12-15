@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
+from job_finder.common.hashing import json_hash
 from job_finder.common.types import Lang
 from job_finder.profile.model import ItemText, Texts, TextStatus
 
@@ -59,6 +60,18 @@ class TestHashes:
                             source_hash="0" * 64)
         assert base.content_hash() == reviewed.content_hash()
         assert base.content_hash() != ItemText(text="Built an API!").content_hash()
+
+    def test_content_hash_leaves_out_unset_fields(self) -> None:
+        """Positive: stored hashes stay valid when a text model gains a field."""
+
+        class WiderItemText(ItemText):
+            note: str | None = None
+
+        text = ItemText(text="Built an API.")
+        assert text.content_hash() == json_hash({"text": "Built an API."})
+        assert WiderItemText(text="Built an API.").content_hash() == (
+            text.content_hash()
+        )
 
     def test_with_source_hashes_fills_only_missing(self) -> None:
         """Positive: unhashed translations get the EN hash; hashed ones keep theirs."""

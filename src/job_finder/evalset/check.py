@@ -5,8 +5,9 @@
 file exists and matches its sha256, and ``raw/`` holds no unlisted files. A set
 marked ``complete`` must also meet its targets. All problems are collected, so
 one run shows everything to fix. :func:`log_report` logs the counts per
-language and split, the checklist tags not covered yet, and the set's content
-hash, which eval runs record as the eval-set version.
+language and split, the checklist tags not covered yet, and the set's
+:meth:`~job_finder.evalset.manifest.Manifest.content_hash`, which eval runs
+record as the eval-set version.
 """
 
 import logging
@@ -14,7 +15,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from job_finder.common.hashing import file_sha256, json_hash
+from job_finder.common.hashing import file_sha256
 from job_finder.common.types import Lang
 from job_finder.evalset.manifest import (
     CHECKLIST_TAGS,
@@ -26,16 +27,6 @@ from job_finder.evalset.manifest import (
 
 MODULE_LOGGER_NAME = "job_finder.evalset.check"
 logger = logging.getLogger(MODULE_LOGGER_NAME)
-
-
-def content_hash(manifest: Manifest) -> str:
-    """Return the eval-set version: a hash of the manifest's content.
-
-    The manifest pins every raw file by sha256, so once
-    :func:`check_evalset` passes, this hash covers the raw files too. It
-    ignores YAML formatting, comments and key order.
-    """
-    return json_hash(manifest.model_dump(mode="json"))
 
 
 @dataclass(frozen=True)
@@ -166,7 +157,7 @@ def log_report(report: EvalsetReport) -> None:
     missing = report.missing_checklist_tags()
     if missing:
         logger.info("  checklist tags not covered yet: %s", ", ".join(missing))
-    logger.info("  content hash: %s", content_hash(manifest))
+    logger.info("  content hash: %s", manifest.content_hash())
     for problem in report.problems:
         logger.error("  %s", problem)
     if report.problems:

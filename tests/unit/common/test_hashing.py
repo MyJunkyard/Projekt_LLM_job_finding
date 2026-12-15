@@ -1,8 +1,26 @@
-"""Unit tests for common/hashing.py — file and canonical-JSON hashes."""
+"""Unit tests for common/hashing.py — file, canonical-JSON and model hashes."""
 
 from pathlib import Path
 
-from job_finder.common.hashing import file_sha256, json_hash
+from job_finder.common.hashing import file_sha256, json_hash, model_hash
+from job_finder.common.models import FrozenModel
+
+
+class _Inner(FrozenModel):
+    value: int
+    note: str | None = None
+
+
+class _Outer(FrozenModel):
+    name: str
+    inner: _Inner
+    tags: tuple[str, ...] = ()
+
+
+class _WiderOuter(_Outer):
+    """_Outer with a field added later."""
+
+    extra: str | None = None
 
 
 class TestFileSha256:
@@ -41,3 +59,31 @@ class TestJsonHash:
     def test_content_matters(self) -> None:
         """Negative: a changed value or list order changes the hash."""
         assert json_hash({"a": [1, 2]}) != json_hash({"a": [2, 1]})
+
+
+class TestModelHash:
+    """Pins that a model's hash is its content without the defaulted fields."""
+
+    def test_defaulted_fields_are_left_out(self) -> None:
+        """Positive: fields at their default don't count, nested ones too."""
+        model = _Outer(name="a", inner=_Inner(value=1))
+        assert model_hash(model) == json_hash({"name": "a", "inner": {"value": 1}})
+
+    def test_a_field_added_later_keeps_the_hash(self) -> None:
+        """Positive: a subclass with a new defaulted field hashes the same."""
+        assert model_hash(_WiderOuter(name="a", inner=_Inner(value=1))) == (
+            model_hash(_Outer(name="a", inner=_Inner(value=1)))
+        )
+
+    def test_exclude(self) -> None:
+        """Positive: excluded fields don't count, whatever their value."""
+        tagged = _Outer(name="a", inner=_Inner(value=1), tags=("x",))
+        assert model_hash(tagged, exclude={"tags"}) == (
+            model_hash(_Outer(name="a", inner=_Inner(value=1)))
+        )
+
+    def test_content_matters(self) -> None:
+        """Negative: a changed value, or a field set off its default, changes it."""
+        base = model_hash(_Outer(name="a", inner=_Inner(value=1)))
+        assert base != model_hash(_Outer(name="a", inner=_Inner(value=2)))
+        assert base != model_hash(_Outer(name="a", inner=_Inner(value=1, note="n")))

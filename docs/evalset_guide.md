@@ -130,7 +130,8 @@ It checks:
 It reports counts per language and split, the checklist tags not covered
 yet, and the set's **content hash**. Eval runs record that hash as the
 eval-set version. It changes when any manifest field changes, and the pinned
-sha256 values tie it to the raw files.
+sha256 values tie it to the raw files. Fields left at their default don't
+count, so a new optional field in the format keeps existing versions.
 
 ## The synthetic set
 

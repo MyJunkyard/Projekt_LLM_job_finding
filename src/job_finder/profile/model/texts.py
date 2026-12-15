@@ -17,7 +17,7 @@ from typing import ClassVar, Self
 
 from pydantic import ConfigDict, RootModel, field_validator
 
-from job_finder.common.hashing import json_hash
+from job_finder.common.hashing import model_hash
 from job_finder.common.models import FrozenModel
 from job_finder.common.types import Lang, NonEmpty, Sha256
 
@@ -45,8 +45,11 @@ class Text(FrozenModel):
     REVIEW_FIELDS: ClassVar[frozenset[str]] = frozenset({"status", "source_hash"})
 
     def content_hash(self) -> str:
-        """Return the hash of the content fields; review fields don't count."""
-        return json_hash(self.model_dump(mode="json", exclude=set(self.REVIEW_FIELDS)))
+        """Return the hash of the content fields.
+
+        Review fields and content fields left unset don't count.
+        """
+        return model_hash(self, exclude=self.REVIEW_FIELDS)
 
 
 class BasicsText(Text):

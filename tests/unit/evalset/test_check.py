@@ -1,46 +1,18 @@
-"""Unit tests for evalset/check.py — file checks, targets, content hash, report."""
+"""Unit tests for evalset/check.py — file checks, targets and the report."""
 
 import logging
-from pathlib import Path
 
 import pytest
 
 from job_finder.common.hashing import file_sha256
-from job_finder.evalset.check import (
-    check_evalset,
-    content_hash,
-    log_report,
-)
-from job_finder.evalset.manifest import CHECKLIST_TAGS, load_manifest
+from job_finder.evalset.check import check_evalset, log_report
+from job_finder.evalset.manifest import CHECKLIST_TAGS
 from tests.conftest import EvalsetWriter
 
 _COMPLETE = {
     "complete": True,
     "targets": {"per_language": 2, "heldout_per_language": 1},
 }
-
-
-class TestContentHash:
-    """Pins what the eval-set version depends on."""
-
-    def test_ignores_yaml_formatting(
-        self, write_evalset: EvalsetWriter, tmp_path: Path
-    ) -> None:
-        """Positive: comments and layout don't change the version."""
-        directory = write_evalset()
-        before = content_hash(load_manifest(directory))
-        path = directory / "manifest.yaml"
-        path.write_text("# a comment\n\n" + path.read_text(encoding="utf-8"),
-                        encoding="utf-8")
-        assert content_hash(load_manifest(directory)) == before
-
-    def test_changes_with_content(self, write_evalset: EvalsetWriter) -> None:
-        """Negative: a different split gives a different version."""
-        dev = content_hash(load_manifest(write_evalset(["pl-001"])))
-        heldout = content_hash(
-            load_manifest(write_evalset([{"id": "pl-001", "split": "heldout"}]))
-        )
-        assert dev != heldout
 
 
 class TestCheckEvalset:
@@ -156,7 +128,7 @@ class TestReport:
         errors = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
         assert "Eval set 'test'" in caplog.records[0].getMessage()
         assert "pl: 1 dev + 0 held-out (target: 1, 0 of them held-out)" in caplog.text
-        assert f"content hash: {content_hash(report.manifest)}" in caplog.text
+        assert f"content hash: {report.manifest.content_hash()}" in caplog.text
         assert errors[-1] == "Eval set 'test' has 1 problem(s)"
 
     def test_full_coverage_logs_no_checklist_line(

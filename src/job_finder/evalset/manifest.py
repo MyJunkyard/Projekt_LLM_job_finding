@@ -13,6 +13,7 @@ sha256 of its raw file. The committed synthetic set and the local real set use
 the same format. The models here check everything that can be checked without
 reading the raw files: id format, unique ids, variant pairs, and that synthetic
 and real postings don't mix. :mod:`job_finder.evalset.check` checks the files.
+:meth:`Manifest.content_hash` is the set's version.
 """
 
 from datetime import date
@@ -22,6 +23,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, StringConstraints, model_validator
 
+from job_finder.common.hashing import model_hash
 from job_finder.common.models import FrozenModel
 from job_finder.common.types import Lang, Sha256, Slug
 from job_finder.common.yamlio import load_model
@@ -147,6 +149,16 @@ class Manifest(FrozenModel):
             if posting.variant_of is not None:
                 _check_variant(posting, by_id.get(posting.variant_of))
         return self
+
+    def content_hash(self) -> str:
+        """Return the eval-set version: a hash of the manifest's content.
+
+        The manifest pins every raw file by sha256, so once the set passes
+        :func:`job_finder.evalset.check.check_evalset`, this hash covers the
+        raw files too. YAML formatting, comments, key order and fields left
+        at their default don't count.
+        """
+        return model_hash(self)
 
 
 def _check_source(posting: PostingEntry, *, synthetic: bool) -> None:

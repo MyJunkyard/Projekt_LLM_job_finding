@@ -1,4 +1,4 @@
-"""Unit tests for evalset/manifest.py — the manifest format rules and loader."""
+"""Unit tests for evalset/manifest.py — the format rules, loader and version."""
 
 import shutil
 from pathlib import Path
@@ -168,3 +168,32 @@ class TestLoadManifest:
         (tmp_path / "manifest.yaml").write_text(text, encoding="utf-8")
         with pytest.raises(error):
             load_manifest(tmp_path)
+
+
+class TestContentHash:
+    """Pins what the eval-set version depends on."""
+
+    def test_ignores_yaml_formatting(self, write_evalset: EvalsetWriter) -> None:
+        """Positive: comments and layout don't change the version."""
+        directory = write_evalset()
+        before = load_manifest(directory).content_hash()
+        path = directory / "manifest.yaml"
+        path.write_text("# a comment\n\n" + path.read_text(encoding="utf-8"),
+                        encoding="utf-8")
+        assert load_manifest(directory).content_hash() == before
+
+    def test_changes_with_content(self, write_evalset: EvalsetWriter) -> None:
+        """Negative: a different split gives a different version."""
+        dev = load_manifest(write_evalset(["pl-001"])).content_hash()
+        heldout = load_manifest(
+            write_evalset([{"id": "pl-001", "split": "heldout"}])
+        ).content_hash()
+        assert dev != heldout
+
+    def test_defaulted_fields_do_not_count(self) -> None:
+        """Positive: a field written out at its default keeps the version."""
+        implicit = Manifest.model_validate(_manifest(_entry()))
+        explicit = Manifest.model_validate(
+            _manifest(_entry(tags=[], variant_of=None), complete=False)
+        )
+        assert implicit.content_hash() == explicit.content_hash()
